@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CampusCart Embu</title>
+<link rel="icon" type="image/gif" href="/logo.gif">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,sans-serif;background:#f4f7f4;color:#1e352b}
@@ -44,7 +45,9 @@
 </head>
 <body>
 <header>
-  <div class="brand">Campus<span>Cart</span> Embu</div>
+    <div class="brand" style="display:flex;align-items:center;gap:10px">
+    <img src="/logo.gif" alt="CampusCart" style="height:42px;width:auto;display:block">
+  </div>
   <div class="row">
     <button id="authBtn" onclick="openAuth()">Sign In / Register</button>
     <button onclick="openDashboard()">Seller Dashboard</button>
