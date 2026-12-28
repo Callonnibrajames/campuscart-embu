@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusCart Embu</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:#f4f7f4;color:#1e352b}
+  header{background:#143e32;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center}
+  .brand{font-size:22px;font-weight:800}.brand span{color:#b7ed87}
+  header button{cursor:pointer;padding:8px 14px;border-radius:8px;border:none;background:#285747;color:#fff;font-weight:600}
+  main{max-width:1000px;margin:auto;padding:20px 5% 80px}
+  .hero{background:linear-gradient(120deg,#164735,#277653);color:#fff;padding:28px;border-radius:16px;margin-bottom:20px}
+  .hero h1{font-size:28px;margin-bottom:8px}
+  .hero p{color:#d3e8d9;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid #dce6dd;border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s}
+  .card:hover{transform:translateY(-3px)}
+  .art{height:100px;display:flex;align-items:center;justify-content:center;font-size:48px;background:linear-gradient(135deg,#e2f0d9,#bcdac8)}
+  .card-body{padding:14px}
+  .tag{display:inline-block;background:#e4f1e0;color:#225738;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+  .card h3{margin:8px 0 4px;font-size:17px}
+  .muted{color:#617267;font-size:13px}
+  .btn{background:#176448;color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600;width:100%;margin-top:8px}
+  .btn:hover{background:#125239}
+  .btn-outline{background:#fff;color:#176448;border:1px solid #176448}
+  .modal-bg{position:fixed;inset:0;background:rgba(10,30,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:99}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;max-width:460px;width:100%;max-height:90vh;overflow:auto;border-radius:14px;padding:22px}
+  .modal h2{margin-bottom:12px;font-size:20px}
+  input,select,textarea{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #c8d6ca;border-radius:8px;font:inherit}
+  label{font-size:13px;font-weight:600;display:block}
+  .notice{background:#fff3d6;border:1px solid #ebd8a5;padding:10px;border-radius:8px;font-size:13px;margin:10px 0}
+  .success{background:#dff5e5;border-color:#8dd3a3;color:#124b29}
+  .error{background:#fde2e2;border-color:#f2a3a3;color:#7a1c1c}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .list-item{border-bottom:1px solid #e4ece4;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .list-item:last-child{border:none}
+  .chat-box{height:220px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Campus<span>Cart</span> Embu</div>
+  <div class="row">
+    <button id="authBtn" onclick="openAuth()">Sign In / Register</button>
+    <button onclick="openDashboard()">Seller Dashboard</button>
+    <button onclick="openAdmin()">Admin</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Your campus marketplace</h1>
+    <p>Order food, print, salon & more from businesses near University of Embu. 5% commission goes to platform.</p>
+  </section>
+  <h2 style="margin-bottom:12px">Businesses Near You</h2>
+  <div id="shopsGrid" class="grid"></div>
+  <div id="ordersSection" style="margin-top:28px;display:none">
+    <h2 style="margin-bottom:12px">My Orders</h2>
+    <div id="ordersList" class="card" style="padding:16px"></div>
+  </div>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+let token = localStorage.getItem('cc_token') || '';
+let user = null;
+try { user = JSON.parse(localStorage.getItem('cc_user') || 'null'); } catch {}
+let cart = [];
+let verifiedEmail = '';
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n){ return 'KSh ' + Number(n||0).toLocaleString('en-KE'); }
+function showModal(html){ document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBg').classList.add('open'); }
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+
+function updateAuthUI(){
+  document.getElementById('authBtn').textContent = user ? ('👤 ' + (user.name || user.email)) : 'Sign In / Register';
+  document.getElementById('ordersSection').style.display = user ? 'block' : 'none';
+  if(user) loadMyOrders();
+}
+
+async function api(url, opts = {}){
+  opts.headers = { ...(opts.headers||{}), 'Content-Type': 'application/json' };
+  if(token) opts.headers['Authorization'] = 'Bearer ' + token;
+  const r = await fetch(url, opts);
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
+
+async function loadShops(){
+  try{
+    const d = await api('/api/shops');
+    const grid = document.getElementById('shopsGrid');
+    if(!d.shops.length){ grid.innerHTML = '<p class="muted">No businesses yet.</p>'; return; }
+    grid.innerHTML = d.shops.map(s => `
+      <div class="card" onclick="openShop(${s.id})">
+        <div class="art">${esc(s.icon || '🏪')}</div>
+        <div class="card-body">
+          <span class="tag">${esc(s.category)}</span>
+          <h3>${esc(s.name)}</h3>
+          <div class="muted">📍 ${esc(s.area)} · Delivery ${money(s.delivery_fee)}</div>
+        </div>
+      </div>`).join('');
+  }catch(e){
+    document.getElementById('shopsGrid').innerHTML = '<p class="muted">Cannot connect to server.</p>';
+  }
+}
+
+async function openShop(id){
+  const d = await api('/api/shops/' + id);
+  showModal(`
+    <h2>${esc(d.shop.icon)} ${esc(d.shop.name)}</h2>
+    <p class="muted">📍 ${esc(d.shop.area)} · Delivery ${money(d.shop.delivery_fee)}</p>
+    <p style="margin:8px 0">${esc(d.shop.description)}</p>
+    <h3 style="margin:12px 0 6px">Products</h3>
+    ${d.products.map(p => `
+      <div class="list-item">
+        <div><b>${esc(p.icon)} ${esc(p.name)}</b><div class="muted">${money(p.price)}</div></div>
+        <button class="btn" style="width:auto;padding:6px 12px" onclick="addToCart(${d.shop.id}, ${p.id}, '${esc(p.name)}', ${p.price})">Add</button>
+      </div>
+    `).join('') || '<p class="muted">No products yet.</p>'}
+    <div class="row" style="margin-top:14px">
+      <button class="btn btn-outline" style="flex:1" onclick="openChat(${d.shop.id})">Chat Seller</button>
+      <button class="btn" style="flex:1" onclick="viewCart(${d.shop.id}, ${d.shop.delivery_fee})">Cart (<span id="cartCount">${cart.length}</span>)</button>
+    </div>
+  `);
+}
+
+function addToCart(shopId, productId, name, price){
+  if(cart.length && cart[0].shop_id !== shopId){ cart = []; }
+  const existing = cart.find(c => c.product_id === productId);
+  if(existing) existing.qty++;
+  else cart.push({ shop_id: shopId, product_id: productId, name, price, qty: 1 });
+  const el = document.getElementById('cartCount');
+  if(el) el.textContent = cart.reduce((a,c)=>a+c.qty, 0);
+}
+
+function viewCart(shopId, fee){
+  if(!user){ closeModal(); openAuth(); return; }
+  const subtotal = cart.reduce((a,c)=>a+c.price*c.qty, 0);
+  showModal(`
+    <h2>Your Order</h2>
+    ${cart.map(c=>`<div class="list-item"><span>${esc(c.name)} x${c.qty}</span><b>${money(c.price*c.qty)}</b></div>`).join('')}
+    <div class="list-item"><span>Delivery</span><b>${money(fee)}</b></div>
+    <div class="list-item"><span><b>Total</b></span><b>${money(subtotal+fee)}</b></div>
+    <label>Delivery Landmark</label>
+    <input id="landmark" placeholder="e.g. Hostel B, main gate">
+    <label>Note (optional)</label>
+    <input id="note" placeholder="Any instructions">
+    <div class="notice">5% commission (${money(Math.round(subtotal*0.05))}) supports CampusCart.</div>
+    <button class="btn" onclick="placeOrder(${shopId})">Place Order (Cash on Delivery)</button>
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+  `);
+}
+
+async function placeOrder(shopId){
+  try{
+    const landmark = document.getElementById('landmark').value;
+    const note = document.getElementById('note').value;
+    const d = await api('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify({ shop_id: shopId, items: cart.map(c=>({product_id:c.product_id, qty:c.qty})), landmark, note })
+    });
+    cart = [];
+    closeModal();
+    alert('Order placed! Total: ' + money(d.total));
+    loadMyOrders();
+  }catch(e){ alert(e.message); }
+}
+
+async function loadMyOrders(){
+  if(!user) return;
+  try{
+    const d = await api('/api/orders/my');
+    const el = document.getElementById('ordersList');
+    el.innerHTML = d.orders.map(o => `
+      <div class="list-item">
+        <div>
+          <b>${esc(o.shop_name)}</b>
+          <div class="muted">${o.items.map(i=>esc(i.name)+' x'+i.qty).join(', ')}</div>
+          <div class="muted">${esc(o.landmark)}</div>
+        </div>
+        <div style="text-align:right">
+          <b>${money(o.total)}</b>
+          <div class="muted">${esc(o.status)}</div>
+        </div>
+      </div>
+    `).join('') || '<p class="muted">No orders yet.</p>';
+  }catch(e){}
+}
+
+function openAuth(){
+  if(user){
+    if(confirm('Sign out?')){ token=''; user=null; localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user'); updateAuthUI(); }
+    return;
+  }
+  showModal(`
+    <h2>Welcome to CampusCart</h2>
+    <label>Email</label><input id="aEmail" type="email" placeholder="you@gmail.com">
+    <button class="btn btn-outline" onclick="sendCode()">Send Verification Code</button>
+    <div id="codeBox" style="display:none;margin-top:10px">
+      <label>6-Digit Code</label><input id="aCode" maxlength="6" placeholder="123456">
+      <button class="btn" onclick="verifyCodeStep()">Verify Code</button>
+    </div>
+    <div id="authMsg" class="notice" style="display:none"></div>
+        <div id="afterVerify" style="display:none;margin-top:10px">
+      <label>Password (6+ chars)</label><input id="aPass" type="password">
+      <label>Full Name</label><input id="aName">
+      <label>Phone</label><input id="aPhone">
+      <label>Account Type</label>
+      <select id="aRole">
+        <option value="customer">Customer (Student)</option>
+        <option value="seller">Seller (Business)</option>
+      </select>
+      <button class="btn" onclick="finishAuth('register')">Create Account</button>
+      <button class="btn btn-outline" onclick="finishAuth('login')">Already have an account? Sign In</button>
+    </div>
+  `);
+}
+
+async function sendCode(){
+  const email = document.getElementById('aEmail').value.trim().toLowerCase();
+  const msg = document.getElementById('authMsg');
+  msg.style.display = 'block'; msg.className = 'notice'; msg.textContent = 'Sending code...';
+  try{
+    const d = await api('/api/auth/send-code', { method:'POST', body: JSON.stringify({ email }) });
+    msg.className = 'notice success';
+    if(d.devMode){
+      msg.textContent = 'DEV MODE: Your code is ' + d.devCode;
+      document.getElementById('aCode').value = d.devCode;
+    } else {
+      msg.textContent = 'Code sent! Check your Gmail inbox.';
+    }
+    document.getElementById('codeBox').style.display = 'block';
+    verifiedEmail = email;
+  }catch(e){ msg.className = 'notice error'; msg.textContent = e.message; }
+}
+
+async function verifyCodeStep(){
+  const code = document.getElementById('aCode').value.trim();
+  const msg = document.getElementById('authMsg');
+  try{
+    await api('/api/auth/verify-code', { method:'POST', body: JSON.stringify({ email: verifiedEmail, code }) });
+    msg.className = 'notice success'; msg.textContent = 'Email verified! Complete details below.';
+    document.getElementById('afterVerify').style.display = 'block';
+  }catch(e){ msg.className = 'notice error'; msg.textContent = e.message; }
+}
+
+async function finishAuth(mode){
+  const msg = document.getElementById('authMsg');
+  try{
+    const body = {
+      email: verifiedEmail,
+      password: document.getElementById('aPass').value,
+      name: document.getElementById('aName').value,
+      phone: document.getElementById('aPhone').value,
+      role: document.getElementById('aRole').value
+    };
+    const d = await api('/api/auth/' + mode, { method:'POST', body: JSON.stringify(body) });
+    token = d.token; user = d.user;
+    localStorage.setItem('cc_token', token);
+    localStorage.setItem('cc_user', JSON.stringify(user));
+    closeModal();
+    updateAuthUI();
+    alert('Welcome ' + (user.name || user.email) + '!');
+  }catch(e){ msg.className = 'notice error'; msg.textContent = e.message; }
+}
+
+async function openChat(shopId){
+  if(!user){ closeModal(); openAuth(); return; }
+  const d = await api('/api/messages/' + shopId);
+  showModal(`
+    <h2>Chat with Business</h2>
+    <div class="chat-box">
+      ${d.messages.map(m => `<div style="margin-bottom:6px"><b>${esc(m.sender_name)}:</b> ${esc(m.text)}</div>`).join('') || '<p class="muted">No messages yet.</p>'}
+    </div>
+        <input id="chatInput" placeholder="Type a message...">
+    <button class="btn" onclick="sendChat(${shopId})">Send</button>
+    <button class="btn btn-outline" onclick="closeModal()">Close</button>
+  `);
+}
+
+async function sendChat(shopId){
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  try{
+    await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text, from_role: 'customer' }) });
+    openChat(shopId);
+  }catch(e){ alert(e.message); }
+}
+
+function openDashboard(){
+  if(!user){ openAuth(); return; }
+  showModal(`
+    <h2>Seller Dashboard</h2>
+    <p class="muted">Signed in as ${esc(user.email)}</p>
+    <label>Shop Name</label><input id="sName" placeholder="e.g. Embu Snacks">
+    <label>Category</label>
+    <select id="sCat">
+      <option>Restaurants</option><option>Groceries</option><option>Printing</option>
+      <option>Salon Services</option><option>Transport</option><option>Fashion</option><option>Other</option>
+    </select>
+    <label>Area</label><input id="sArea" value="University of Embu">
+    <label>Description</label><input id="sDesc">
+    <label>Delivery Fee (KSh)</label><input id="sFee" type="number" value="50">
+    <label>Icon (emoji)</label><input id="sIcon" value="🏪">
+        <button class="btn" onclick="createShop()">Save Shop & Pay KSh 500</button>
+    <button class="btn btn-outline" onclick="openMyShop()">My Shop & Add Products</button>
+  `);
+}
+
+async function createShop(){
+  try{
+    const s = await api('/api/shops', { method:'POST', body: JSON.stringify({
+      name: document.getElementById('sName').value,
+      category: document.getElementById('sCat').value,
+      area: document.getElementById('sArea').value,
+      description: document.getElementById('sDesc').value,
+      delivery_fee: document.getElementById('sFee').value,
+      icon: document.getElementById('sIcon').value
+    })});
+
+    const p = await api('/api/payment/seller/initiate', { method:'POST', body: JSON.stringify({ shop_id: s.shop_id }) });
+
+    showModal(`
+      <h2>Pay to Activate Shop</h2>
+      <div class="notice">
+        Your shop is created (pending payment). Pay <b>${money(p.fee)}</b> to M-Pesa Till <b>${esc(p.till)}</b>.
+      </div>
+      <p><b>Reference Code:</b> ${esc(p.reference)}</p>
+      <p class="muted">Include this reference in your payment message. Admin will confirm once received.</p>
+      <button class="btn" onclick="closeModal(); loadShops();">Got it</button>
+    `);
+  }catch(e){ alert(e.message); }
+}async function openMyShop(){
+  if(!user){ openAuth(); return; }
+  try{
+    // Find the seller's shops
+    const d = await api('/api/shops?owner=' + user.id);
+    if(!d.shops || !d.shops.length){
+      alert('You have not created a shop yet. Use "Create Shop" first.');
+      return;
+    }
+    const shop = d.shops[0];
+    const p = await api('/api/shops/' + shop.id);
+    showModal(`
+      <h2>${esc(shop.icon)} ${esc(shop.name)}</h2>
+      <p class="muted">Status: ${esc(shop.status)} · Delivery ${money(shop.delivery_fee)}</p>
+      <h3 style="margin:12px 0 6px">Products</h3>
+      ${p.products.map(pr => `
+        <div class="list-item">
+          <div><b>${esc(pr.icon)} ${esc(pr.name)}</b><div class="muted">${money(pr.price)}</div></div>
+        </div>
+      `).join('') || '<p class="muted">No products yet.</p>'}
+      <h3 style="margin:12px 0 6px">Add New Product</h3>
+      <label>Product Name</label><input id="pName" placeholder="e.g. Chapati">
+      <label>Price (KSh)</label><input id="pPrice" type="number" placeholder="50">
+      <label>Description</label><input id="pDesc" placeholder="Optional">
+      <label>Icon (emoji)</label><input id="pIcon" value="🍽️">
+      <button class="btn" onclick="addProduct(${shop.id})">Add Product</button>
+      <button class="btn btn-outline" onclick="closeModal()">Close</button>
+    `);
+  }catch(e){ alert(e.message); }
+}
+
+async function addProduct(shopId){
+  const name = document.getElementById('pName').value.trim();
+  const price = Number(document.getElementById('pPrice').value);
+  if(!name || !price){ alert('Enter name and price'); return; }
+  try{
+    await api('/api/products', { method:'POST', body: JSON.stringify({
+      shop_id: shopId, name, price,
+      description: document.getElementById('pDesc').value,
+      icon: document.getElementById('pIcon').value
+    })});
+    alert('Product added!');
+    openMyShop();
+  }catch(e){ alert(e.message); }
+}
+
+async function openAdmin(){
+  if(!user){ openAuth(); return; }
+  if(user.role !== 'admin'){ alert('Admin access only'); return; }
+  try{
+    const d = await api('/api/admin/payments');
+    showModal(`
+      <h2>Admin Dashboard</h2>
+      <p class="muted">Signed in as ${esc(user.email)} (Admin)</p>
+      <h3 style="margin:12px 0 6px">Seller Payments (Pending Approval)</h3>
+      ${d.payments.map(p => `
+        <div class="list-item">
+          <div>
+            <b>${esc(p.seller_email)}</b>
+            <div class="muted">Shop ID: ${p.shop_id} · ${money(p.amount)}</div>
+            <div class="muted">Ref: ${esc(p.reference)}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="muted">${esc(p.status)}</div>
+            ${p.status === 'pending' ? `<button class="btn" style="width:auto;padding:4px 10px" onclick="confirmPayment('${esc(p.reference)}')">Confirm Paid</button>` : ''}
+          </div>
+        </div>
+      `).join('') || '<p class="muted">No payments yet.</p>'}
+      <button class="btn btn-outline" style="margin-top:12px" onclick="closeModal()">Close</button>
+    `);
+  }catch(e){ alert(e.message); }
+}
+
+async function confirmPayment(ref){
+  if(!confirm('Confirm you received KSh 500 for reference ' + ref + '?')) return;
+  try{
+    await api('/api/admin/payment/confirm/' + ref, { method:'POST' });
+    alert('Payment confirmed! Shop is now live.');
+    openAdmin();
+    loadShops();
+  }catch(e){ alert(e.message); }
+}
+
+updateAuthUI();
+loadShops();
+</script>
+</body>
+</html>
