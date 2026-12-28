@@ -7,7 +7,7 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,sans-serif;background:#f4f7f4;color:#1e352b}
-  header{background:#143e32;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center}
+  header{background:#143e32;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
   .brand{font-size:22px;font-weight:800}.brand span{color:#b7ed87}
   header button{cursor:pointer;padding:8px 14px;border-radius:8px;border:none;background:#285747;color:#fff;font-weight:600}
   main{max-width:1000px;margin:auto;padding:20px 5% 80px}
@@ -38,6 +38,8 @@
   .list-item{border-bottom:1px solid #e4ece4;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
   .list-item:last-child{border:none}
   .chat-box{height:220px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
+  .tabs{display:flex;gap:10px;margin-bottom:14px}
+  .tabs button{flex:1}
 </style>
 </head>
 <body>
@@ -71,20 +73,6 @@
 let token = localStorage.getItem('cc_token') || '';
 let user = null;
 try { user = JSON.parse(localStorage.getItem('cc_user') || 'null'); } catch {}
-
-async function restoreSession(){
-  if(!token) return;
-  try{
-    const r = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
-    if(r.ok){
-      const d = await r.json();
-      user = d.user;
-      localStorage.setItem('cc_user', JSON.stringify(user));
-      updateAuthUI();
-    }
-  }catch(e){}
-}
-
 let cart = [];
 let verifiedEmail = '';
 
@@ -102,7 +90,7 @@ function updateAuthUI(){
 async function api(url, opts = {}){
   opts.headers = { ...(opts.headers||{}), 'Content-Type': 'application/json' };
   if(token) opts.headers['Authorization'] = 'Bearer ' + token;
-    const r = await fetch(url, opts);
+  const r = await fetch(url, opts);
   const d = await r.json();
   if(r.status === 401 && token){
     token = ''; user = null;
@@ -112,6 +100,19 @@ async function api(url, opts = {}){
   }
   if(!r.ok) throw new Error(d.error || 'Request failed');
   return d;
+}
+
+async function restoreSession(){
+  if(!token) return;
+  try{
+    const r = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
+    if(r.ok){
+      const d = await r.json();
+      user = d.user;
+      localStorage.setItem('cc_user', JSON.stringify(user));
+      updateAuthUI();
+    }
+  }catch(e){}
 }
 
 async function loadShops(){
@@ -218,19 +219,14 @@ async function loadMyOrders(){
 
 function openAuth(){
   if(user){
-    if(confirm('Sign out?')){
-      token=''; user=null;
-      localStorage.removeItem('cc_token');
-      localStorage.removeItem('cc_user');
-      updateAuthUI();
-    }
+    if(confirm('Sign out?')){ token=''; user=null; localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user'); updateAuthUI(); }
     return;
   }
   showModal(`
     <h2>Welcome to CampusCart</h2>
-    <div style="display:flex;gap:8px;margin-bottom:12px">
-      <button id="tabSignIn" class="btn" style="flex:1" onclick="showSignIn()">Sign In</button>
-      <button id="tabRegister" class="btn btn-outline" style="flex:1" onclick="showRegister()">Register</button>
+    <div class="tabs">
+      <button id="tabSignIn" class="btn" onclick="showSignIn()">Sign In</button>
+      <button id="tabRegister" class="btn btn-outline" onclick="showRegister()">Register</button>
     </div>
     <div id="authArea"></div>
   `);
@@ -290,33 +286,6 @@ async function doSignIn(){
     msg.className = 'notice error'; msg.textContent = e.message;
   }
 }
-  if(user){
-    if(confirm('Sign out?')){ token=''; user=null; localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user'); updateAuthUI(); }
-    return;
-  }
-  showModal(`
-    <h2>Welcome to CampusCart</h2>
-    <label>Email</label><input id="aEmail" type="email" placeholder="you@gmail.com">
-    <button class="btn btn-outline" onclick="sendCode()">Send Verification Code</button>
-    <div id="codeBox" style="display:none;margin-top:10px">
-      <label>6-Digit Code</label><input id="aCode" maxlength="6" placeholder="123456">
-      <button class="btn" onclick="verifyCodeStep()">Verify Code</button>
-    </div>
-    <div id="authMsg" class="notice" style="display:none"></div>
-        <div id="afterVerify" style="display:none;margin-top:10px">
-      <label>Password (6+ chars)</label><input id="aPass" type="password">
-      <label>Full Name</label><input id="aName">
-      <label>Phone</label><input id="aPhone">
-      <label>Account Type</label>
-      <select id="aRole">
-        <option value="customer">Customer (Student)</option>
-        <option value="seller">Seller (Business)</option>
-      </select>
-      <button class="btn" onclick="finishAuth('register')">Create Account</button>
-      <button class="btn btn-outline" onclick="finishAuth('login')">Already have an account? Sign In</button>
-    </div>
-  `);
-}
 
 async function sendCode(){
   const email = document.getElementById('aEmail').value.trim().toLowerCase();
@@ -374,7 +343,7 @@ async function openChat(shopId){
     <div class="chat-box">
       ${d.messages.map(m => `<div style="margin-bottom:6px"><b>${esc(m.sender_name)}:</b> ${esc(m.text)}</div>`).join('') || '<p class="muted">No messages yet.</p>'}
     </div>
-        <input id="chatInput" placeholder="Type a message...">
+    <input id="chatInput" placeholder="Type a message...">
     <button class="btn" onclick="sendChat(${shopId})">Send</button>
     <button class="btn btn-outline" onclick="closeModal()">Close</button>
   `);
@@ -405,7 +374,7 @@ function openDashboard(){
     <label>Description</label><input id="sDesc">
     <label>Delivery Fee (KSh)</label><input id="sFee" type="number" value="50">
     <label>Icon (emoji)</label><input id="sIcon" value="🏪">
-        <button class="btn" onclick="createShop()">Save Shop & Pay KSh 500</button>
+    <button class="btn" onclick="createShop()">Save Shop & Pay KSh 500</button>
     <button class="btn btn-outline" onclick="openMyShop()">My Shop & Add Products</button>
   `);
 }
@@ -433,10 +402,11 @@ async function createShop(){
       <button class="btn" onclick="closeModal(); loadShops();">Got it</button>
     `);
   }catch(e){ alert(e.message); }
-}async function openMyShop(){
+}
+
+async function openMyShop(){
   if(!user){ openAuth(); return; }
   try{
-    // Find the seller's shops
     const d = await api('/api/shops?owner=' + user.id);
     if(!d.shops || !d.shops.length){
       alert('You have not created a shop yet. Use "Create Shop" first.');
