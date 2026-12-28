@@ -23,6 +23,11 @@ function auth(req, res, next) {
 }
 
 app.get('/api/health', (_, res) => res.json({ ok: true }));
+app.get('/api/auth/me', auth, (req, res) => {
+  const u = getOne('SELECT id, email, name, phone, role FROM users WHERE id = ?', [req.user.id]);
+  if (!u) return res.status(401).json({ error: 'User not found' });
+  res.json({ user: u });
+});
 
 app.post('/api/auth/send-code', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -56,7 +61,7 @@ app.post('/api/auth/register', async (req, res) => {
   const id = run('INSERT INTO users (email, password_hash, name, phone, role, created_at) VALUES (?,?,?,?,?,?)',
     [e, hash, name || 'User', phone || '', role || 'customer', Date.now()]);
   const user = { id, email: e, name: name || 'User', role: role || 'customer' };
-  res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '30d' }), user });
+  res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '365d' }), user });
 });
 
 app.post('/api/auth/login', async (req, res) => {

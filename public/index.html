@@ -71,6 +71,20 @@
 let token = localStorage.getItem('cc_token') || '';
 let user = null;
 try { user = JSON.parse(localStorage.getItem('cc_user') || 'null'); } catch {}
+
+async function restoreSession(){
+  if(!token) return;
+  try{
+    const r = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
+    if(r.ok){
+      const d = await r.json();
+      user = d.user;
+      localStorage.setItem('cc_user', JSON.stringify(user));
+      updateAuthUI();
+    }
+  }catch(e){}
+}
+
 let cart = [];
 let verifiedEmail = '';
 
@@ -88,8 +102,14 @@ function updateAuthUI(){
 async function api(url, opts = {}){
   opts.headers = { ...(opts.headers||{}), 'Content-Type': 'application/json' };
   if(token) opts.headers['Authorization'] = 'Bearer ' + token;
-  const r = await fetch(url, opts);
+    const r = await fetch(url, opts);
   const d = await r.json();
+  if(r.status === 401 && token){
+    token = ''; user = null;
+    localStorage.removeItem('cc_token');
+    localStorage.removeItem('cc_user');
+    updateAuthUI();
+  }
   if(!r.ok) throw new Error(d.error || 'Request failed');
   return d;
 }
@@ -423,6 +443,7 @@ async function confirmPayment(ref){
   }catch(e){ alert(e.message); }
 }
 
+restoreSession();
 updateAuthUI();
 loadShops();
 </script>
