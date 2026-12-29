@@ -3,90 +3,183 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CampusCart Embu</title>
+<title>CampusCart Embu — Student Centre</title>
 <link rel="icon" type="image/gif" href="/logo.gif">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:system-ui,sans-serif;background:#f4f7f4;color:#1e352b}
-  header{background:#143e32;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-  .brand{font-size:22px;font-weight:800}.brand span{color:#b7ed87}
-  header button{cursor:pointer;padding:8px 14px;border-radius:8px;border:none;background:#285747;color:#fff;font-weight:600}
-  main{max-width:1000px;margin:auto;padding:20px 5% 80px}
-  .hero{background:linear-gradient(120deg,#164735,#277653);color:#fff;padding:28px;border-radius:16px;margin-bottom:20px}
-  .hero h1{font-size:28px;margin-bottom:8px}
-  .hero p{color:#d3e8d9;font-size:15px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-  .card{background:#fff;border:1px solid #dce6dd;border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s}
-  .card:hover{transform:translateY(-3px)}
-  .art{height:100px;display:flex;align-items:center;justify-content:center;font-size:48px;background:linear-gradient(135deg,#e2f0d9,#bcdac8)}
-  .card-body{padding:14px}
-  .tag{display:inline-block;background:#e4f1e0;color:#225738;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+  body{font-family:system-ui,-apple-system,sans-serif;background:#f4f7f4;color:#1e352b;width:100%;overflow-x:hidden}
+  header{background:#143e32;color:#fff;padding:12px 3%;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  .header-left{display:flex;align-items:center;gap:10px}
+  .hamburger{background:#285747;border:1px solid #477565;color:#fff;font-size:20px;padding:6px 12px;border-radius:8px;cursor:pointer}
+  .brand-box{background:#fff;padding:4px 10px;border-radius:10px;display:flex;align-items:center}
+  .brand-box img{height:52px;width:auto;display:block}
+  .header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  header button{cursor:pointer;padding:8px 12px;border-radius:8px;border:none;background:#285747;color:#fff;font-weight:600;font-size:13px}
+
+  .loc-bar{background:#176448;color:#fff;padding:10px 4%;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .loc-bar select{padding:8px 12px;border-radius:8px;border:none;font-weight:700;color:#143e32;background:#fff;font-size:14px}
+
+  .dashboard{width:100%;max-width:1400px;margin:0 auto;padding:18px 4% 90px}
+  .hero{background:linear-gradient(120deg,#164735,#277653);color:#fff;border-radius:18px;padding:28px 24px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+  .hero h1{font-size:clamp(22px,4vw,36px);margin-bottom:6px}
+  .hero p{color:#d3e8d9;font-size:14px;max-width:600px}
+  .hero-btn{background:#b7ed87;color:#143e32;border:none;padding:12px 20px;border-radius:10px;font-weight:800;cursor:pointer;font-size:15px}
+
+  .cat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-bottom:24px}
+  .cat-btn{background:#fff;border:1px solid #d5e2d7;border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;font-weight:700;font-size:12px;color:#1e352b;transition:.15s}
+  .cat-btn:hover,.cat-btn.active{border-color:#176448;background:#e4f2df;transform:translateY(-2px)}
+  .cat-btn .ico{font-size:26px;display:block;margin-bottom:4px}
+
+  .section-title{font-size:20px;margin:26px 0 12px;display:flex;align-items:center;justify-content:space-between}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid #dce6dd;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04);display:flex;flex-direction:column}
+  .card-img{height:150px;width:100%;object-fit:cover;background:#e2f0d9}
+  .card-body{padding:14px;flex:1;display:flex;flex-direction:column}
+  .tag{display:inline-block;background:#e4f1e0;color:#225738;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;align-self:flex-start}
   .card h3{margin:8px 0 4px;font-size:17px}
+  .price{font-size:18px;font-weight:800;color:#176448;margin:6px 0}
   .muted{color:#617267;font-size:13px}
-  .btn{background:#176448;color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600;width:100%;margin-top:8px}
+  .btn{background:#176448;color:#fff;border:none;padding:10px 14px;border-radius:9px;cursor:pointer;font-weight:700;width:100%;margin-top:8px;font-size:14px}
   .btn:hover{background:#125239}
-  .btn-outline{background:#fff;color:#176448;border:1px solid #176448}
-  .modal-bg{position:fixed;inset:0;background:rgba(10,30,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:99}
+  .btn-outline{background:#fff;color:#176448;border:1.5px solid #176448}
+  .btn-sm{width:auto;padding:6px 12px;font-size:13px;margin-top:0}
+
+  .side-menu{position:fixed;top:0;left:-320px;width:300px;height:100vh;background:#fff;z-index:200;box-shadow:4px 0 20px rgba(0,0,0,.25);transition:left .25s ease;padding:20px;overflow-y:auto}
+  .side-menu.open{left:0}
+  .side-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:150;display:none}
+  .side-overlay.open{display:block}
+  .side-menu h2{margin-bottom:14px;color:#143e32}
+  .menu-item{padding:12px 10px;border-bottom:1px solid #e6eee7;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:10px}
+  .menu-item:hover{background:#f0f7f1}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(10,30,20,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:300}
   .modal-bg.open{display:flex}
-  .modal{background:#fff;max-width:460px;width:100%;max-height:90vh;overflow:auto;border-radius:14px;padding:22px}
-  .modal h2{margin-bottom:12px;font-size:20px}
+  .modal{background:#fff;max-width:480px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:20px}
   input,select,textarea{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #c8d6ca;border-radius:8px;font:inherit}
-  label{font-size:13px;font-weight:600;display:block}
+  label{font-size:13px;font-weight:700;display:block}
   .notice{background:#fff3d6;border:1px solid #ebd8a5;padding:10px;border-radius:8px;font-size:13px;margin:10px 0}
   .success{background:#dff5e5;border-color:#8dd3a3;color:#124b29}
   .error{background:#fde2e2;border-color:#f2a3a3;color:#7a1c1c}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .list-item{border-bottom:1px solid #e4ece4;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
-  .list-item:last-child{border:none}
-  .chat-box{height:220px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
-  .tabs{display:flex;gap:10px;margin-bottom:14px}
+  .tabs{display:flex;gap:10px;margin-bottom:12px}
   .tabs button{flex:1}
+  .chat-box{height:220px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
+  @media(max-width:600px){.brand-box img{height:40px}.hero{padding:18px}.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+
+<div class="side-overlay" id="sideOverlay" onclick="toggleMenu()"></div>
+<div class="side-menu" id="sideMenu">
+  <h2>Menu</h2>
+  <div id="menuProfile" class="notice">Not signed in</div>
+  <div class="menu-item" onclick="toggleMenu(); openAuth()">👤 Profile / Sign In</div>
+  <div class="menu-item" onclick="toggleMenu(); openMessages()">💬 Messages & Chats</div>
+  <div class="menu-item" onclick="toggleMenu(); openNotifications()">🔔 Notifications</div>
+  <div class="menu-item" onclick="toggleMenu(); openAccountSettings()">⚙️ Account Settings</div>
+  <div class="menu-item" onclick="toggleMenu(); openUpdates()">📣 Updates & Ads</div>
+  <div class="menu-item" onclick="toggleMenu(); openDashboard()">🏪 Seller Dashboard</div>
+  <div class="menu-item" onclick="toggleMenu(); openAdmin()">🛡️ Admin Panel</div>
+  <div class="menu-item" onclick="toggleMenu()">✖ Close Menu</div>
+</div>
+
 <header>
-    <div class="brand" style="display:flex;align-items:center;gap:10px">
-    <img src="/logo.gif" alt="CampusCart" style="height:75px;width:auto;display:block">
+  <div class="header-left">
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+    <div class="brand-box">
+      <img src="/logo.gif" alt="CampusCart">
+    </div>
   </div>
-  <div class="row">
+  <div class="header-right">
     <button id="authBtn" onclick="openAuth()">Sign In / Register</button>
-    <button onclick="openDashboard()">Seller Dashboard</button>
-    <button onclick="openAdmin()">Admin</button>
+    <button onclick="openUpdates()">📣 Updates</button>
   </div>
 </header>
 
-<main>
+<div class="loc-bar">
+  <span>📍 Your Location:</span>
+  <select id="locSelect" onchange="changeLocation(this.value)">
+    <option value="">Select your area...</option>
+    <option value="Kangaru">Kangaru</option>
+    <option value="Kingdom">Kingdom</option>
+    <option value="G-Town">G-Town</option>
+    <option value="Gakwe Gori">Gakwe Gori</option>
+    <option value="Njukiri">Njukiri</option>
+    <option value="Kayole">Kayole</option>
+    <option value="Hospital Centre">Hospital Centre</option>
+    <option value="Koimugo">Koimugo</option>
+    <option value="Embu Town">Embu Town</option>
+  </select>
+</div>
+
+<main class="dashboard">
   <section class="hero">
-    <h1>Your campus marketplace</h1>
-    <p>Order food, print, salon & more from businesses near University of Embu. 5% commission goes to platform.</p>
+    <div>
+      <h1>University of Embu Student Centre</h1>
+      <p>Boda boda, vendors, gas, salons, second-hand clothes, electronics, food & more — from providers near your area.</p>
+    </div>
+    <button class="hero-btn" onclick="openUpdates()">View Adverts & Updates</button>
   </section>
-  <h2 style="margin-bottom:12px">Businesses Near You</h2>
-  <div id="shopsGrid" class="grid"></div>
+
+  <div class="cat-strip" id="catStrip"></div>
+
+  <div id="shopsSection">
+    <h2 class="section-title">All Service Providers <span class="muted" id="locLabel"></span></h2>
+    <div id="shopsGrid" class="grid"></div>
+  </div>
+
   <div id="ordersSection" style="margin-top:28px;display:none">
-    <h2 style="margin-bottom:12px">My Orders</h2>
+    <h2 class="section-title">My Orders</h2>
     <div id="ordersList" class="card" style="padding:16px"></div>
+  </div>
+
+  <div id="updatesSection" style="display:none;margin-top:24px">
+    <h2 class="section-title">Updates & Advertisements</h2>
+    <div id="updatesList" class="grid"></div>
   </div>
 </main>
 
 <div class="modal-bg" id="modalBg">
   <div class="modal" id="modalContent"></div>
 </div>
-
 <script>
+const LOCATIONS = ['Kangaru','Kingdom','G-Town','Gakwe Gori','Njukiri','Kayole','Hospital Centre','Koimugo','Embu Town'];
+const CATEGORIES = [
+  { name:'Boda Boda Riders', icon:'🛵', img:'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=600&q=60' },
+  { name:'Vendors', icon:'🛒', img:'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=60' },
+  { name:'Loan Services', icon:'💰', img:'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=600&q=60' },
+  { name:'Product Sellers', icon:'📦', img:'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60' },
+  { name:'Gas Refilling', icon:'🔥', img:'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=60' },
+  { name:'Electronics Shops', icon:'📱', img:'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=600&q=60' },
+  { name:'Fashion & Salons', icon:'💇', img:'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=60' },
+  { name:'Second-hand Clothes', icon:'👕', img:'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=600&q=60' },
+  { name:'Food & Hotels', icon:'🍛', img:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=60' }
+];
+
 let token = localStorage.getItem('cc_token') || '';
 let user = null;
 try { user = JSON.parse(localStorage.getItem('cc_user') || 'null'); } catch {}
 let cart = [];
 let verifiedEmail = '';
+let currentCategory = '';
+let currentLocation = localStorage.getItem('cc_loc') || '';
+let allShops = [];
 
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function money(n){ return 'KSh ' + Number(n||0).toLocaleString('en-KE'); }
 function showModal(html){ document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBg').classList.add('open'); }
 function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+function toggleMenu(){
+  document.getElementById('sideMenu').classList.toggle('open');
+  document.getElementById('sideOverlay').classList.toggle('open');
+}
 
 function updateAuthUI(){
   document.getElementById('authBtn').textContent = user ? ('👤 ' + (user.name || user.email)) : 'Sign In / Register';
   document.getElementById('ordersSection').style.display = user ? 'block' : 'none';
+  document.getElementById('menuProfile').innerHTML = user
+    ? `<b>${esc(user.name || user.email)}</b><br><span class="muted">${esc(user.role)} · ${esc(user.email)}</span>`
+    : 'Not signed in';
   if(user) loadMyOrders();
 }
 
@@ -96,9 +189,8 @@ async function api(url, opts = {}){
   const r = await fetch(url, opts);
   const d = await r.json();
   if(r.status === 401 && token){
-    token = ''; user = null;
-    localStorage.removeItem('cc_token');
-    localStorage.removeItem('cc_user');
+    token=''; user=null;
+    localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user');
     updateAuthUI();
   }
   if(!r.ok) throw new Error(d.error || 'Request failed');
@@ -109,58 +201,117 @@ async function restoreSession(){
   if(!token) return;
   try{
     const r = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
-    if(r.ok){
-      const d = await r.json();
-      user = d.user;
-      localStorage.setItem('cc_user', JSON.stringify(user));
-      updateAuthUI();
-    }
+    if(r.ok){ const d = await r.json(); user = d.user; localStorage.setItem('cc_user', JSON.stringify(user)); updateAuthUI(); }
   }catch(e){}
+}
+
+function renderCategories(){
+  document.getElementById('catStrip').innerHTML = `
+    <button class="cat-btn ${!currentCategory?'active':''}" onclick="filterCategory('')"><span class="ico">🏠</span>All Services</button>
+    ${CATEGORIES.map(c => `
+      <button class="cat-btn ${currentCategory===c.name?'active':''}" onclick="filterCategory('${esc(c.name)}')">
+        <span class="ico">${c.icon}</span>${esc(c.name)}
+      </button>
+    `).join('')}
+  `;
+}
+
+function filterCategory(name){
+  currentCategory = name;
+  renderCategories();
+  renderShops();
+}
+
+function changeLocation(val){
+  currentLocation = val;
+  localStorage.setItem('cc_loc', val);
+  document.getElementById('locLabel').textContent = val ? ('Near ' + val) : '';
+  renderShops();
 }
 
 async function loadShops(){
   try{
     const d = await api('/api/shops');
-    const grid = document.getElementById('shopsGrid');
-    if(!d.shops.length){ grid.innerHTML = '<p class="muted">No businesses yet.</p>'; return; }
-    grid.innerHTML = d.shops.map(s => `
-      <div class="card" onclick="openShop(${s.id})">
-        <div class="art">${esc(s.icon || '🏪')}</div>
-        <div class="card-body">
-          <span class="tag">${esc(s.category)}</span>
-          <h3>${esc(s.name)}</h3>
-          <div class="muted">📍 ${esc(s.area)} · Delivery ${money(s.delivery_fee)}</div>
-        </div>
-      </div>`).join('');
+    allShops = d.shops || [];
+    if(!allShops.length){
+      allShops = [
+        {id:101,name:'Kangaru Boda Riders',category:'Boda Boda Riders',area:'Kangaru',delivery_fee:50,status:'approved',img:CATEGORIES[0].img,description:'Fast student rides & deliveries'},
+        {id:102,name:'Green Veggies Vendors',category:'Vendors',area:'G-Town',delivery_fee:30,status:'approved',img:CATEGORIES[1].img,description:'Fresh fruit & vegetables daily'},
+        {id:103,name:'Campus Quick Loans',category:'Loan Services',area:'Embu Town',delivery_fee:0,status:'approved',img:CATEGORIES[2].img,description:'Student-friendly emergency loans'},
+        {id:104,name:'Gas Point Koimugo',category:'Gas Refilling',area:'Koimugo',delivery_fee:60,status:'approved',img:CATEGORIES[4].img,description:'6kg & 13kg gas refill delivered'},
+        {id:105,name:'Style Salon Kayole',category:'Fashion & Salons',area:'Kayole',delivery_fee:0,status:'approved',img:CATEGORIES[6].img,description:'Braiding, cuts, makeup'},
+        {id:106,name:'Thrift Clothes Njukiri',category:'Second-hand Clothes',area:'Njukiri',delivery_fee:40,status:'approved',img:CATEGORIES[7].img,description:'Affordable branded mitumba'},
+        {id:107,name:'Hotel Delight Embu',category:'Food & Hotels',area:'Hospital Centre',delivery_fee:50,status:'approved',img:CATEGORIES[8].img,description:'Hot meals & snacks delivered'}
+      ];
+    }
+    renderShops();
   }catch(e){
     document.getElementById('shopsGrid').innerHTML = '<p class="muted">Cannot connect to server.</p>';
   }
 }
 
-async function openShop(id){
-  const d = await api('/api/shops/' + id);
-  showModal(`
-    <h2>${esc(d.shop.icon)} ${esc(d.shop.name)}</h2>
-    <p class="muted">📍 ${esc(d.shop.area)} · Delivery ${money(d.shop.delivery_fee)}</p>
-    <p style="margin:8px 0">${esc(d.shop.description)}</p>
-    <h3 style="margin:12px 0 6px">Products</h3>
-    ${d.products.map(p => `
-      <div class="list-item">
-        <div><b>${esc(p.icon)} ${esc(p.name)}</b><div class="muted">${money(p.price)}</div></div>
-        <button class="btn" style="width:auto;padding:6px 12px" onclick="addToCart(${d.shop.id}, ${p.id}, '${esc(p.name)}', ${p.price})">Add</button>
+function renderShops(){
+  let list = allShops;
+  if(currentCategory) list = list.filter(s => s.category === currentCategory);
+  if(currentLocation) list = list.filter(s => (s.area||'').toLowerCase().includes(currentLocation.toLowerCase()));
+  const grid = document.getElementById('shopsGrid');
+  if(!list.length){
+    grid.innerHTML = '<p class="muted">No providers in this area yet. Try another location or category.</p>';
+    return;
+  }
+  grid.innerHTML = list.map(s => {
+    const catObj = CATEGORIES.find(c => c.name === s.category) || CATEGORIES[3];
+    const img = s.photo || s.img || catObj.img;
+    return `
+      <div class="card">
+        <img class="card-img" src="${esc(img)}" alt="${esc(s.name)}" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60'">
+        <div class="card-body">
+          <span class="tag">${esc(s.category)}</span>
+          <h3>${esc(s.name)}</h3>
+          <div class="muted">📍 ${esc(s.area || 'Embu')} · Delivery ${money(s.delivery_fee)}</div>
+          <p class="muted" style="margin:6px 0">${esc(s.description || '')}</p>
+          <div style="margin-top:auto">
+            <button class="btn" onclick="openShop(${s.id})">View & Order</button>
+            <button class="btn btn-outline" onclick="openChat(${s.id}, '${esc(s.name)}')">💬 Chat</button>
+          </div>
+        </div>
       </div>
-    `).join('') || '<p class="muted">No products yet.</p>'}
-    <div class="row" style="margin-top:14px">
-      <button class="btn btn-outline" style="flex:1" onclick="openChat(${d.shop.id})">Chat Seller</button>
-      <button class="btn" style="flex:1" onclick="viewCart(${d.shop.id}, ${d.shop.delivery_fee})">Cart (<span id="cartCount">${cart.length}</span>)</button>
+    `;
+  }).join('');
+}
+
+async function openShop(id){
+  const shop = allShops.find(s => s.id === id);
+  if(!shop){ alert('Provider not found'); return; }
+  let products = [];
+  try{
+    const d = await api('/api/shops/' + id);
+    products = d.products || [];
+  }catch(e){}
+  if(!products.length){
+    products = [{id:1, name:'Sample Service / Item', price:100, icon:'📦'}];
+  }
+  showModal(`
+    <h2>${esc(shop.name)}</h2>
+    <p class="muted">📍 ${esc(shop.area)} · Delivery ${money(shop.delivery_fee)}</p>
+    <h3 style="margin:12px 0 6px">Products / Services</h3>
+    ${products.map(p => `
+      <div class="list-item">
+        <div><b>${esc(p.icon || '📦')} ${esc(p.name)}</b><div class="muted">${money(p.price)}</div></div>
+        <button class="btn btn-sm" onclick="addToCart(${shop.id}, ${p.id}, '${esc(p.name)}', ${p.price})">Add</button>
+      </div>
+    `).join('')}
+    <div style="margin-top:14px">
+      <button class="btn btn-outline" onclick="openChat(${shop.id}, '${esc(shop.name)}')">💬 Chat Seller</button>
+      <button class="btn" onclick="viewCart(${shop.id}, ${shop.delivery_fee || 50})">Cart (<span id="cartCount">${cart.length}</span>)</button>
     </div>
   `);
 }
 
 function addToCart(shopId, productId, name, price){
-  if(cart.length && cart[0].shop_id !== shopId){ cart = []; }
-  const existing = cart.find(c => c.product_id === productId);
-  if(existing) existing.qty++;
+  if(cart.length && cart[0].shop_id !== shopId) cart = [];
+  const ex = cart.find(c => c.product_id === productId);
+  if(ex) ex.qty++;
   else cart.push({ shop_id: shopId, product_id: productId, name, price, qty: 1 });
   const el = document.getElementById('cartCount');
   if(el) el.textContent = cart.reduce((a,c)=>a+c.qty, 0);
@@ -174,11 +325,14 @@ function viewCart(shopId, fee){
     ${cart.map(c=>`<div class="list-item"><span>${esc(c.name)} x${c.qty}</span><b>${money(c.price*c.qty)}</b></div>`).join('')}
     <div class="list-item"><span>Delivery</span><b>${money(fee)}</b></div>
     <div class="list-item"><span><b>Total</b></span><b>${money(subtotal+fee)}</b></div>
-    <label>Delivery Landmark</label>
-    <input id="landmark" placeholder="e.g. Hostel B, main gate">
+    <label>Delivery Landmark / Pin</label>
+    <input id="landmark" placeholder="e.g. Hostel B, near gate">
+    <label>Your Location Area</label>
+    <select id="orderLoc">
+      ${LOCATIONS.map(l => `<option ${currentLocation===l?'selected':''}>${l}</option>`).join('')}
+    </select>
     <label>Note (optional)</label>
     <input id="note" placeholder="Any instructions">
-    <div class="notice">5% commission (${money(Math.round(subtotal*0.05))}) supports CampusCart.</div>
     <button class="btn" onclick="placeOrder(${shopId})">Place Order (Cash on Delivery)</button>
     <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
   `);
@@ -188,9 +342,10 @@ async function placeOrder(shopId){
   try{
     const landmark = document.getElementById('landmark').value;
     const note = document.getElementById('note').value;
+    const loc = document.getElementById('orderLoc').value;
     const d = await api('/api/orders', {
-      method: 'POST',
-      body: JSON.stringify({ shop_id: shopId, items: cart.map(c=>({product_id:c.product_id, qty:c.qty})), landmark, note })
+      method:'POST',
+      body: JSON.stringify({ shop_id: shopId, items: cart.map(c=>({product_id:c.product_id, qty:c.qty})), landmark: loc + ' - ' + landmark, note })
     });
     cart = [];
     closeModal();
@@ -208,8 +363,8 @@ async function loadMyOrders(){
       <div class="list-item">
         <div>
           <b>${esc(o.shop_name)}</b>
-          <div class="muted">${o.items.map(i=>esc(i.name)+' x'+i.qty).join(', ')}</div>
-          <div class="muted">${esc(o.landmark)}</div>
+          <div class="muted">${(o.items||[]).map(i=>esc(i.name)+' x'+i.qty).join(', ')}</div>
+          <div class="muted">📍 ${esc(o.landmark)}</div>
         </div>
         <div style="text-align:right">
           <b>${money(o.total)}</b>
@@ -262,10 +417,12 @@ function showRegister(){
       <label>Password (6+ chars)</label><input id="aPass" type="password">
       <label>Full Name</label><input id="aName">
       <label>Phone</label><input id="aPhone">
+      <label>Location</label>
+      <select id="aArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
       <label>Account Type</label>
       <select id="aRole">
-        <option value="customer">Customer (Student)</option>
-        <option value="seller">Seller (Business)</option>
+        <option value="customer">Student / Customer</option>
+        <option value="seller">Service Provider / Seller</option>
       </select>
       <button class="btn" onclick="finishAuth('register')">Create Account</button>
     </div>
@@ -280,14 +437,10 @@ async function doSignIn(){
   try{
     const d = await api('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
     token = d.token; user = d.user;
-    localStorage.setItem('cc_token', token);
-    localStorage.setItem('cc_user', JSON.stringify(user));
-    closeModal();
-    updateAuthUI();
+    localStorage.setItem('cc_token', token); localStorage.setItem('cc_user', JSON.stringify(user));
+    closeModal(); updateAuthUI();
     alert('Welcome back ' + (user.name || user.email) + '!');
-  }catch(e){
-    msg.className = 'notice error'; msg.textContent = e.message;
-  }
+  }catch(e){ msg.className = 'notice error'; msg.textContent = e.message; }
 }
 
 async function sendCode(){
@@ -297,12 +450,8 @@ async function sendCode(){
   try{
     const d = await api('/api/auth/send-code', { method:'POST', body: JSON.stringify({ email }) });
     msg.className = 'notice success';
-    if(d.devMode){
-      msg.textContent = 'DEV MODE: Your code is ' + d.devCode;
-      document.getElementById('aCode').value = d.devCode;
-    } else {
-      msg.textContent = 'Code sent! Check your Gmail inbox.';
-    }
+    if(d.devMode){ msg.textContent = 'DEV MODE: ' + d.devCode; document.getElementById('aCode').value = d.devCode; }
+    else msg.textContent = 'Code sent! Check your Gmail.';
     document.getElementById('codeBox').style.display = 'block';
     verifiedEmail = email;
   }catch(e){ msg.className = 'notice error'; msg.textContent = e.message; }
@@ -313,7 +462,7 @@ async function verifyCodeStep(){
   const msg = document.getElementById('authMsg');
   try{
     await api('/api/auth/verify-code', { method:'POST', body: JSON.stringify({ email: verifiedEmail, code }) });
-    msg.className = 'notice success'; msg.textContent = 'Email verified! Complete details below.';
+    msg.className = 'notice success'; msg.textContent = 'Verified! Complete details below.';
     document.getElementById('afterVerify').style.display = 'block';
   }catch(e){ msg.className = 'notice error'; msg.textContent = e.message; }
 }
@@ -330,54 +479,111 @@ async function finishAuth(mode){
     };
     const d = await api('/api/auth/' + mode, { method:'POST', body: JSON.stringify(body) });
     token = d.token; user = d.user;
-    localStorage.setItem('cc_token', token);
-    localStorage.setItem('cc_user', JSON.stringify(user));
-    closeModal();
-    updateAuthUI();
+    localStorage.setItem('cc_token', token); localStorage.setItem('cc_user', JSON.stringify(user));
+    closeModal(); updateAuthUI();
     alert('Welcome ' + (user.name || user.email) + '!');
   }catch(e){ msg.className = 'notice error'; msg.textContent = e.message; }
 }
 
-async function openChat(shopId){
+async function openChat(shopId, shopName){
   if(!user){ closeModal(); openAuth(); return; }
-  const d = await api('/api/messages/' + shopId);
+  let msgs = [];
+  try{
+    const d = await api('/api/messages/' + shopId);
+    msgs = d.messages || [];
+  }catch(e){}
   showModal(`
-    <h2>Chat with Business</h2>
+    <h2>Chat: ${esc(shopName || 'Provider')}</h2>
+    <p class="muted">📍 Your area: ${esc(currentLocation || 'Not set')}</p>
     <div class="chat-box">
-      ${d.messages.map(m => `<div style="margin-bottom:6px"><b>${esc(m.sender_name)}:</b> ${esc(m.text)}</div>`).join('') || '<p class="muted">No messages yet.</p>'}
+      ${msgs.map(m => `<div style="margin-bottom:6px"><b>${esc(m.sender_name)}:</b> ${esc(m.text)}</div>`).join('') || '<p class="muted">No messages yet.</p>'}
     </div>
-    <input id="chatInput" placeholder="Type a message...">
-    <button class="btn" onclick="sendChat(${shopId})">Send</button>
+    <input id="chatInput" placeholder="Type message...">
+    <button class="btn" onclick="sendChat(${shopId}, '${esc(shopName||'')}')">Send</button>
     <button class="btn btn-outline" onclick="closeModal()">Close</button>
   `);
 }
 
-async function sendChat(shopId){
-  const input = document.getElementById('chatInput');
-  const text = input.value.trim();
+async function sendChat(shopId, shopName){
+  const text = document.getElementById('chatInput').value.trim();
   if(!text) return;
   try{
     await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text, from_role: 'customer' }) });
-    openChat(shopId);
+    openChat(shopId, shopName);
   }catch(e){ alert(e.message); }
 }
 
+function openMessages(){
+  if(!user){ openAuth(); return; }
+  showModal(`
+    <h2>Messages & Chats</h2>
+    <p class="muted">Tap any provider on the dashboard to chat directly. Your location (${esc(currentLocation || 'not set')}) helps them find you.</p>
+    <button class="btn" onclick="closeModal()">Close</button>
+  `);
+}
+
+function openNotifications(){
+  showModal(`
+    <h2>Notifications</h2>
+    <p class="muted">Order updates and seller replies will appear here.</p>
+    <button class="btn" onclick="closeModal()">Close</button>
+  `);
+}
+
+function openAccountSettings(){
+  if(!user){ openAuth(); return; }
+  showModal(`
+    <h2>Account Settings</h2>
+    <p><b>Name:</b> ${esc(user.name || '')}</p>
+    <p><b>Email:</b> ${esc(user.email || '')}</p>
+    <p><b>Role:</b> ${esc(user.role || '')}</p>
+    <button class="btn btn-outline" onclick="closeModal(); openAuth()">Sign Out</button>
+    <button class="btn" onclick="closeModal()">Close</button>
+  `);
+}
+
+/* UPDATES & ADVERTS */
+function openUpdates(){
+  document.getElementById('updatesSection').style.display = 'block';
+  const ads = [
+    {title:'Hotel Delight Embu', text:'Fresh nyama choma & chips — 20% off for students this week!', area:'Hospital Centre', img:CATEGORIES[8].img, badge:'Premium Ad'},
+    {title:'Thrift Clothes Njukiri', text:'New bales of branded mitumba just arrived — KSh 100 & KSh 200 sections!', area:'Njukiri', img:CATEGORIES[7].img, badge:'Advanced Ad'},
+    {title:'Style Salon Kayole', text:'Student haircut + wash KSh 150 every Tuesday.', area:'Kayole', img:CATEGORIES[6].img, badge:'Basic Ad'}
+  ];
+  document.getElementById('updatesList').innerHTML = ads.map(a => `
+    <div class="card">
+      <img class="card-img" src="${a.img}" alt="${a.title}">
+      <div class="card-body">
+        <span class="tag">${a.badge}</span>
+        <h3>${a.title}</h3>
+        <div class="muted">📍 ${a.area}</div>
+        <p style="margin:8px 0">${a.text}</p>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('updatesSection').scrollIntoView({behavior:'smooth'});
+}
+
+/* SELLER DASHBOARD (KES 300/month, 5% commission hidden) */
 function openDashboard(){
   if(!user){ openAuth(); return; }
   showModal(`
-    <h2>Seller Dashboard</h2>
+    <h2>Seller / Provider Dashboard</h2>
     <p class="muted">Signed in as ${esc(user.email)}</p>
-    <label>Shop Name</label><input id="sName" placeholder="e.g. Embu Snacks">
+    <div class="notice">
+      <b>Joining Fee:</b> KES 300 per month<br>
+      <b>Adverts:</b> Basic KES 300/wk · Advanced KES 500/2wks · Premium KES 2,000/month
+    </div>
+    <label>Business Name</label><input id="sName" placeholder="e.g. Kangaru Boda Riders">
     <label>Category</label>
     <select id="sCat">
-      <option>Restaurants</option><option>Groceries</option><option>Printing</option>
-      <option>Salon Services</option><option>Transport</option><option>Fashion</option><option>Other</option>
+      ${CATEGORIES.map(c=>`<option>${c.name}</option>`).join('')}
     </select>
-    <label>Area</label><input id="sArea" value="University of Embu">
-    <label>Description</label><input id="sDesc">
+    <label>Location Area</label>
+    <select id="sArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
+    <label>Description</label><input id="sDesc" placeholder="What you offer">
     <label>Delivery Fee (KSh)</label><input id="sFee" type="number" value="50">
-    <label>Icon (emoji)</label><input id="sIcon" value="🏪">
-    <button class="btn" onclick="createShop()">Save Shop & Pay KSh 500</button>
+    <button class="btn" onclick="createShop()">Save Shop & Pay KES 300</button>
     <button class="btn btn-outline" onclick="openMyShop()">My Shop & Add Products</button>
   `);
 }
@@ -390,18 +596,16 @@ async function createShop(){
       area: document.getElementById('sArea').value,
       description: document.getElementById('sDesc').value,
       delivery_fee: document.getElementById('sFee').value,
-      icon: document.getElementById('sIcon').value
+      icon: '🏪'
     })});
-
     const p = await api('/api/payment/seller/initiate', { method:'POST', body: JSON.stringify({ shop_id: s.shop_id }) });
-
     showModal(`
-      <h2>Pay to Activate Shop</h2>
+      <h2>Activate Your Shop — KES 300</h2>
       <div class="notice">
-        Your shop is created (pending payment). Pay <b>${money(p.fee)}</b> to M-Pesa Till <b>${esc(p.till)}</b>.
+        Pay <b>KES 300</b> (monthly subscription) to M-Pesa Till <b>${esc(p.till || 'SET_YOUR_TILL')}</b>.
       </div>
-      <p><b>Reference Code:</b> ${esc(p.reference)}</p>
-      <p class="muted">Include this reference in your payment message. Admin will confirm once received.</p>
+      <p><b>Reference:</b> ${esc(p.reference)}</p>
+      <p class="muted">Admin will confirm your payment and your shop will go live to students.</p>
       <button class="btn" onclick="closeModal(); loadShops();">Got it</button>
     `);
   }catch(e){ alert(e.message); }
@@ -411,26 +615,23 @@ async function openMyShop(){
   if(!user){ openAuth(); return; }
   try{
     const d = await api('/api/shops?owner=' + user.id);
-    if(!d.shops || !d.shops.length){
-      alert('You have not created a shop yet. Use "Create Shop" first.');
-      return;
-    }
+    if(!d.shops || !d.shops.length){ alert('Create a shop first.'); return; }
     const shop = d.shops[0];
     const p = await api('/api/shops/' + shop.id);
     showModal(`
-      <h2>${esc(shop.icon)} ${esc(shop.name)}</h2>
-      <p class="muted">Status: ${esc(shop.status)} · Delivery ${money(shop.delivery_fee)}</p>
-      <h3 style="margin:12px 0 6px">Products</h3>
-      ${p.products.map(pr => `
+      <h2>${esc(shop.name)}</h2>
+      <p class="muted">Status: ${esc(shop.status)} · Area: ${esc(shop.area)}</p>
+      <h3 style="margin:12px 0 6px">Your Products</h3>
+      ${(p.products||[]).map(pr => `
         <div class="list-item">
-          <div><b>${esc(pr.icon)} ${esc(pr.name)}</b><div class="muted">${money(pr.price)}</div></div>
+          <div><b>${esc(pr.icon || '📦')} ${esc(pr.name)}</b><div class="muted">${money(pr.price)}</div></div>
         </div>
       `).join('') || '<p class="muted">No products yet.</p>'}
-      <h3 style="margin:12px 0 6px">Add New Product</h3>
-      <label>Product Name</label><input id="pName" placeholder="e.g. Chapati">
+      <h3 style="margin:12px 0 6px">Add Product</h3>
+      <label>Name</label><input id="pName" placeholder="e.g. Chapati">
       <label>Price (KSh)</label><input id="pPrice" type="number" placeholder="50">
       <label>Description</label><input id="pDesc" placeholder="Optional">
-      <label>Icon (emoji)</label><input id="pIcon" value="🍽️">
+      <label>Icon (emoji)</label><input id="pIcon" value="📦">
       <button class="btn" onclick="addProduct(${shop.id})">Add Product</button>
       <button class="btn btn-outline" onclick="closeModal()">Close</button>
     `);
@@ -452,6 +653,7 @@ async function addProduct(shopId){
   }catch(e){ alert(e.message); }
 }
 
+/* ADMIN (only admin sees 5% commission) */
 async function openAdmin(){
   if(!user){ openAuth(); return; }
   if(user.role !== 'admin'){ alert('Admin access only'); return; }
@@ -459,9 +661,9 @@ async function openAdmin(){
     const d = await api('/api/admin/payments');
     showModal(`
       <h2>Admin Dashboard</h2>
-      <p class="muted">Signed in as ${esc(user.email)} (Admin)</p>
-      <h3 style="margin:12px 0 6px">Seller Payments (Pending Approval)</h3>
-      ${d.payments.map(p => `
+      <p class="muted">Signed in as ${esc(user.email)} (Admin) · 5% commission tracked internally</p>
+      <h3 style="margin:12px 0 6px">Seller Payments (KES 300/month)</h3>
+      ${(d.payments||[]).map(p => `
         <div class="list-item">
           <div>
             <b>${esc(p.seller_email)}</b>
@@ -470,7 +672,7 @@ async function openAdmin(){
           </div>
           <div style="text-align:right">
             <div class="muted">${esc(p.status)}</div>
-            ${p.status === 'pending' ? `<button class="btn" style="width:auto;padding:4px 10px" onclick="confirmPayment('${esc(p.reference)}')">Confirm Paid</button>` : ''}
+            ${p.status === 'pending' ? `<button class="btn btn-sm" onclick="confirmPayment('${esc(p.reference)}')">Confirm Paid</button>` : ''}
           </div>
         </div>
       `).join('') || '<p class="muted">No payments yet.</p>'}
@@ -480,10 +682,10 @@ async function openAdmin(){
 }
 
 async function confirmPayment(ref){
-  if(!confirm('Confirm you received KSh 500 for reference ' + ref + '?')) return;
+  if(!confirm('Confirm you received KES 300 for reference ' + ref + '?')) return;
   try{
     await api('/api/admin/payment/confirm/' + ref, { method:'POST' });
-    alert('Payment confirmed! Shop is now live.');
+    alert('Payment confirmed! Shop is live.');
     openAdmin();
     loadShops();
   }catch(e){ alert(e.message); }
@@ -491,7 +693,10 @@ async function confirmPayment(ref){
 
 restoreSession();
 updateAuthUI();
+renderCategories();
 loadShops();
+document.getElementById('locSelect').value = currentLocation;
+document.getElementById('locLabel').textContent = currentLocation ? ('Near ' + currentLocation) : '';
 </script>
 </body>
 </html>
