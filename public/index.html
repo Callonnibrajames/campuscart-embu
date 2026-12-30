@@ -8,63 +8,58 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,-apple-system,sans-serif;background:#f4f7f4;color:#1e352b;width:100%;overflow-x:hidden}
-  header{background:#143e32;color:#fff;padding:12px 3%;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  header{background:#143e32;color:#fff;padding:12px 3%;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:50}
   .header-left{display:flex;align-items:center;gap:10px}
   .hamburger{background:#285747;border:1px solid #477565;color:#fff;font-size:20px;padding:6px 12px;border-radius:8px;cursor:pointer}
-  .brand-box{background:#fff;padding:4px 10px;border-radius:10px;display:flex;align-items:center}
+  .brand-box{background:#fff;padding:4px 10px;border-radius:10px}
   .brand-box img{height:52px;width:auto;display:block}
   .header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   header button{cursor:pointer;padding:8px 12px;border-radius:8px;border:none;background:#285747;color:#fff;font-weight:600;font-size:13px}
   .loc-bar{background:#176448;color:#fff;padding:10px 4%;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
   .loc-bar select{padding:8px 12px;border-radius:8px;border:none;font-weight:700;color:#143e32;background:#fff;font-size:14px}
   .dashboard{width:100%;max-width:1400px;margin:0 auto;padding:12px 0 90px}
-  .hero{background:linear-gradient(120deg,#164735,#277653);color:#fff;border-radius:18px;padding:22px;margin:0 4% 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+  .hero{background:linear-gradient(120deg,#164735,#277653);color:#fff;border-radius:18px;padding:22px;margin:0 4% 16px}
   .hero h1{font-size:clamp(22px,4vw,34px);margin-bottom:6px}
-  .hero p{color:#d3e8d9;font-size:13px;max-width:640px}
-  .hero-btn{background:#b7ed87;color:#143e32;border:none;padding:12px 18px;border-radius:10px;font-weight:800;cursor:pointer;font-size:14px}
-  .search-wrap{width:100%;padding:8px 4% 6px}
+  .hero p{color:#d3e8d9;font-size:13px}
+  .hero-btn{background:#b7ed87;color:#143e32;border:none;padding:10px 18px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:10px}
+  .search-wrap{padding:8px 4% 6px}
   .search-box{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d5e2d7;border-radius:24px;padding:10px 16px}
-  .search-box input{border:none;outline:none;margin:0;padding:0;font-size:15px;flex:1;background:transparent}
-  .cat-circles{display:flex;gap:14px;overflow-x:auto;padding:10px 4% 14px;-webkit-overflow-scrolling:touch}
+  .search-box input{border:none;outline:none;margin:0;padding:0;font-size:15px;flex:1}
+  .cat-circles{display:flex;gap:14px;overflow-x:auto;padding:10px 4% 14px}
   .cat-circles::-webkit-scrollbar{display:none}
   .circle-item{flex:0 0 auto;width:80px;text-align:center;cursor:pointer}
   .circle-img{width:66px;height:66px;border-radius:50%;object-fit:cover;border:2px solid #d5e2d7;margin:0 auto 5px;display:block;background:#e2f0d9}
-  .circle-item.active .circle-img{border-color:#176448;box-shadow:0 0 0 2px #b7ed87}
-  .circle-label{font-size:11px;font-weight:700;color:#1e352b;line-height:1.2}
+  .circle-label{font-size:11px;font-weight:700;line-height:1.2}
   .h-section{margin:8px 0 18px}
   .h-head{display:flex;justify-content:space-between;align-items:center;padding:0 4%;margin-bottom:8px}
   .h-head h3{font-size:17px;color:#143e32}
-  .h-head button{background:#176448;color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
-  .h-scroll{display:flex;gap:12px;overflow-x:auto;padding:4px 4% 10px;-webkit-overflow-scrolling:touch}
+  .h-scroll{display:flex;gap:12px;overflow-x:auto;padding:4px 4% 10px}
   .h-scroll::-webkit-scrollbar{display:none}
   .h-card{flex:0 0 168px;background:#fff;border:1px solid #e2ebe3;border-radius:14px;padding:8px;position:relative;display:flex;flex-direction:column}
   .h-card img{width:100%;height:116px;object-fit:cover;border-radius:10px;background:#eef5ee}
   .h-plus{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;background:#1e352b;color:#fff;border:none;font-size:19px;cursor:pointer}
-  .h-name{font-size:13px;font-weight:700;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-name{font-size:13px;font-weight:700;margin:6px 0 2px}
   .h-meta{font-size:11px;color:#617267}
   .h-price{font-size:13px;font-weight:800;color:#176448;margin-top:4px}
   .avail-pill{display:inline-block;font-size:10px;font-weight:800;padding:2px 7px;border-radius:10px;margin-top:4px}
   .avail-yes{background:#dff5e5;color:#126230}
   .avail-no{background:#fde2e2;color:#8c1d1d}
-  .section-title{font-size:20px;margin:20px 4% 10px;display:flex;align-items:center;justify-content:space-between}
+  .section-title{font-size:20px;margin:20px 4% 10px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;padding:0 4%}
   .card{background:#fff;border:1px solid #dce6dd;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
   .card-img{height:150px;width:100%;object-fit:cover;background:#e2f0d9}
   .card-body{padding:14px;flex:1;display:flex;flex-direction:column}
-  .tag{display:inline-block;background:#e4f1e0;color:#225738;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;align-self:flex-start}
-  .card h3{margin:8px 0 4px;font-size:17px}
-  .price{font-size:18px;font-weight:800;color:#176448;margin:6px 0}
+  .tag{display:inline-block;background:#e4f1e0;color:#225738;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800}
   .muted{color:#617267;font-size:13px}
   .btn{background:#176448;color:#fff;border:none;padding:10px 14px;border-radius:9px;cursor:pointer;font-weight:700;width:100%;margin-top:8px;font-size:14px}
   .btn-outline{background:#fff;color:#176448;border:1.5px solid #176448}
   .btn-sm{width:auto;padding:6px 12px;font-size:13px;margin-top:0}
-  .btn-wa{background:#25D366;color:#fff;border:none;padding:9px 14px;border-radius:9px;cursor:pointer;font-weight:700;width:100%;margin-top:8px;font-size:14px}
+  .btn-wa{background:#25D366;color:#fff;border:none;padding:9px 14px;border-radius:9px;cursor:pointer;font-weight:700;width:100%;margin-top:8px}
   .side-menu{position:fixed;top:0;left:-320px;width:300px;height:100vh;background:#fff;z-index:200;box-shadow:4px 0 20px rgba(0,0,0,.25);transition:left .25s ease;padding:20px;overflow-y:auto}
   .side-menu.open{left:0}
   .side-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:150;display:none}
   .side-overlay.open{display:block}
-  .side-menu h2{margin-bottom:14px;color:#143e32}
-  .menu-item{padding:12px 10px;border-bottom:1px solid #e6eee7;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:10px}
+  .menu-item{padding:12px 10px;border-bottom:1px solid #e6eee7;cursor:pointer;font-weight:600}
   .badge-blue{background:#1d6fe8;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:12px;margin-left:auto}
   .modal-bg{position:fixed;inset:0;background:rgba(10,30,20,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:300}
   .modal-bg.open{display:flex}
@@ -78,7 +73,7 @@
   .tabs{display:flex;gap:10px;margin-bottom:12px}
   .tabs button{flex:1}
   .chat-box{height:200px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
-  @media(max-width:600px){.brand-box img{height:40px}.hero{padding:16px}}
+  @media(max-width:600px){.brand-box img{height:40px}}
 </style>
 </head>
 <body>
@@ -94,7 +89,7 @@
   <div class="menu-item" onclick="toggleMenu(); openUpdates()">📣 Updates & Ads</div>
   <div class="menu-item" onclick="toggleMenu(); openDashboard()">🏪 Seller Dashboard</div>
   <div class="menu-item" id="adminMenuItem" style="display:none" onclick="toggleMenu(); openAdmin()">🛡️ Admin Panel</div>
-  <div class="menu-item" onclick="toggleMenu()">✖ Close Menu</div>
+  <div class="menu-item" onclick="toggleMenu(); confirmExitSite()">🚪 Exit Website</div>
 </div>
 
 <header>
@@ -113,15 +108,9 @@
   <span>📍 Your Location:</span>
   <select id="locSelect" onchange="changeLocation(this.value)">
     <option value="">Select your area...</option>
-    <option value="Kangaru">Kangaru</option>
-    <option value="Kingdom">Kingdom</option>
-    <option value="G-Town">G-Town</option>
-    <option value="Gakwe Gori">Gakwe Gori</option>
-    <option value="Njukiri">Njukiri</option>
-    <option value="Kayole">Kayole</option>
-    <option value="Hospital Centre">Hospital Centre</option>
-    <option value="Koimugo">Koimugo</option>
-    <option value="Embu Town">Embu Town</option>
+    <option>Kangaru</option><option>Kingdom</option><option>G-Town</option>
+    <option>Gakwe Gori</option><option>Njukiri</option><option>Kayole</option>
+    <option>Hospital Centre</option><option>Koimugo</option><option>Embu Town</option>
   </select>
 </div>
 
@@ -133,22 +122,18 @@
     </div>
   </div>
   <div class="cat-circles" id="catStrip"></div>
-
   <section class="hero">
-    <div>
-      <h1>Campus Cart</h1>
-      <p>Chapati Mapema, Mboga Mapema, Mama Mboga, Taxi, Boda Boda, Nail Tech, Nyanya Wholesale, Drinks, Cereals, Mayai Tray, Full Chicken, Fundi wa Simu, Tailor, Gym & more.</p>
-    </div>
+    <h1>Campus Cart</h1>
+    <p>Chapati Mapema, Mboga Mapema, Mama Mboga, Taxi, Bike Ride, Boda Boda, Nail Tech, Nyanya Wholesale, Drinks, Cereals, Mayai Tray, Full Chicken, Fundi wa Simu, Tailor, Gym & more.</p>
     <button class="hero-btn" onclick="openUpdates()">View Adverts & Updates</button>
   </section>
-
   <div id="shopsSection"><div id="shopsGrid"></div></div>
   <div id="ordersSection" style="margin-top:22px;display:none">
-    <h2 class="section-title" style="padding:0 4%">My Orders</h2>
+    <h2 class="section-title">My Orders</h2>
     <div id="ordersList" class="card" style="padding:16px;margin:0 4%"></div>
   </div>
   <div id="updatesSection" style="display:none;margin-top:16px">
-    <h2 class="section-title" style="padding:0 4%">Updates & Advertisements</h2>
+    <h2 class="section-title">Updates & Advertisements</h2>
     <div id="updatesList" style="display:flex;flex-direction:column;gap:14px;padding:0 4%"></div>
   </div>
 </main>
@@ -157,9 +142,9 @@
 
 <script>
 const LOCATIONS = ['Kangaru','Kingdom','G-Town','Gakwe Gori','Njukiri','Kayole','Hospital Centre','Koimugo','Embu Town'];
-const ADMIN_EMAIL = 'calviniec5@gmail.com';
+const ADMIN_EMAIL = 'calvinayisi5@gmail.com';
 const CARE_PHONE = '254187457099';
-const AVAILABILITY_CATS = ['Boda Boda Riders','Mama Fua','Plumbers','Nail Tech Services','Taxi Services'];
+const AVAILABILITY_CATS = ['Boda Boda Riders','Mama Fua','Plumbers','Nail Tech Services','Taxi Services','Bike Ride Services'];
 const PRODUCT_SELLER_CATS = ['Product Sellers','Whole Sale Nyanya','Cereals','Mayai Tray','Drinks','Second-hand Items','Electronics Shops','Vendors','Gas Refilling','Men Fashion Designs','Ladies Fashion Designs','Mama Mboga'];
 const ITEM_CLASSES = ['Electronics','Furniture','Utensils','Others'];
 
@@ -175,6 +160,7 @@ const CATEGORIES = [
   { name:'Full Chicken', icon:'🍗', img:'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=400&q=60' },
   { name:'Boda Boda Riders', icon:'🛵', img:'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=60' },
   { name:'Taxi Services', icon:'🚕', img:'https://images.unsplash.com/photo-1511527844068-006b95d162c2?auto=format&fit=crop&w=400&q=60' },
+  { name:'Bike Ride Services', icon:'🚲', img:'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=400&q=60' },
   { name:'Mama Fua', icon:'🧹', img:'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=60' },
   { name:'Plumbers', icon:'🔧', img:'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=400&q=60' },
   { name:'Fundi wa Simu', icon:'📱', img:'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=400&q=60' },
@@ -187,7 +173,7 @@ const CATEGORIES = [
   { name:'Second-hand Items', icon:'👕', img:'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=400&q=60' },
   { name:'Electronics Shops', icon:'📺', img:'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=400&q=60' },
   { name:'Vendors', icon:'🛒', img:'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=60' },
-  { name:'Gas Refilling', icon:'🔥', img:'https://images.unsplash.com/photo-1581092160607-22621dd758?auto=format&fit=crop&w=400&q=60' },
+  { name:'Gas Refilling', icon:'🛢️', img:'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=60' },
   { name:'Loan Services', icon:'💰', img:'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=400&q=60' },
   { name:'Food & Hotels', icon:'🍛', img:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=60' }
 ];
@@ -204,6 +190,16 @@ function closeModal(){ document.getElementById('modalBg').classList.remove('open
 function toggleMenu(){ document.getElementById('sideMenu').classList.toggle('open'); document.getElementById('sideOverlay').classList.toggle('open'); }
 function whatsappLink(phone, text){ return 'https://wa.me/' + String(phone||'').replace(/[^0-9]/g,'') + '?text=' + encodeURIComponent(text); }
 function goHome(){ closeModal(); document.getElementById('updatesSection').style.display='none'; document.getElementById('shopsSection').style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
+
+function confirmExitSite(){
+  toggleMenu();
+  if(confirm('Are you sure you want to exit Campus Cart?')){
+    closeModal();
+    window.open('', '_self');
+    window.close();
+    document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif"><h1>Campus Cart Closed</h1><p>You may now close this tab.</p></div>';
+  }
+}
 
 function updateUnreadBadge(n){
   const b = document.getElementById('msgBadge');
@@ -242,16 +238,15 @@ function filterSearch(val){ searchQuery = String(val||'').toLowerCase().trim(); 
 
 function renderCategories(){
   document.getElementById('catStrip').innerHTML = `
-    <div class="circle-item ${!currentCategory?'active':''}" onclick="filterCategory('')">
-      <img class="circle-img" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=200&q=60" alt="All">
+    <div class="circle-item" onclick="filterCategory('')">
+      <img class="circle-img" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=200&q=60">
       <div class="circle-label">All</div>
     </div>
     ${CATEGORIES.map(c => `
-      <div class="circle-item ${currentCategory===c.name?'active':''}" onclick="chooseCategory('${esc(c.name)}')">
-        <img class="circle-img" src="${c.img}" alt="${esc(c.name)}">
+      <div class="circle-item" onclick="chooseCategory('${esc(c.name)}')">
+        <img class="circle-img" src="${c.img}">
         <div class="circle-label">${esc(c.name)}</div>
-      </div>
-    `).join('')}`;
+      </div>`).join('')}`;
 }
 
 function chooseCategory(name){
@@ -261,13 +256,8 @@ function chooseCategory(name){
   filterCategory(name);
 }
 
-function filterCategory(name){ currentCategory = name; renderCategories(); renderShops(); }
-
-function changeLocation(val){
-  currentLocation = val; localStorage.setItem('cc_loc', val);
-  renderShops();
-}
-
+function filterCategory(name){ currentCategory = name; renderShops(); }
+function changeLocation(val){ currentLocation = val; localStorage.setItem('cc_loc', val); renderShops(); }
 function isExpired(shop){ return shop.expires_at && Date.now() > Number(shop.expires_at); }
 
 async function loadShops(){
@@ -276,25 +266,27 @@ async function loadShops(){
     allShops = (d.shops || []).filter(s => !isExpired(s));
     if(!allShops.length){
       allShops = [
-        {id:101,name:'Chapati Mapema Point',category:'Order Chapati Mapema',area:'Kangaru',delivery_fee:'KSh 20',status:'approved',img:CATEGORIES[0].img,description:'Hot chapati made fast'},
-        {id:102,name:'Mboga Mapema Vendor',category:'Order Mboga Mapema',area:'G-Town',delivery_fee:'KSh 30',status:'approved',img:CATEGORIES[1].img,description:'Fresh cooked vegetables'},
-        {id:103,name:'Mama Mboga Fresh',category:'Mama Mboga',area:'Koimugo',delivery_fee:'KSh 30',status:'approved',img:CATEGORIES[2].img,description:'Fresh vegetables daily'},
-        {id:104,name:'Glam Nails Embu',category:'Nail Tech Services',area:'Embu Town',delivery_fee:'Free pickup',status:'approved',available:1,img:CATEGORIES[3].img,description:'Nail art & manicure'},
-        {id:105,name:'Nyanya Wholesale Hub',category:'Whole Sale Nyanya',area:'Koimugo',delivery_fee:'1.5 km - KSh 60',status:'approved',img:CATEGORIES[4].img,description:'Wholesale tomatoes'},
-        {id:106,name:'Embu Drinks Depot',category:'Drinks',area:'Hospital Centre',delivery_fee:'KSh 50',status:'approved',img:CATEGORIES[5].img,description:'Cold drinks & beverages'},
-        {id:107,name:'Cereals & Grains Store',category:'Cereals',area:'Njukiri',delivery_fee:'KSh 40',status:'approved',img:CATEGORIES[6].img,description:'Maize, beans, flour'},
-        {id:108,name:'Mayai Tray Supplier',category:'Mayai Tray',area:'Kingdom',delivery_fee:'KSh 50',status:'approved',img:CATEGORIES[7].img,description:'Fresh eggs per tray'},
-        {id:109,name:'Full Chicken Grill',category:'Full Chicken',area:'Kayole',delivery_fee:'KSh 50',status:'approved',img:CATEGORIES[8].img,description:'Roasted full chicken'},
-        {id:110,name:'Kangaru Boda Riders',category:'Boda Boda Riders',area:'Kangaru',delivery_fee:'KSh 50',status:'approved',available:1,img:CATEGORIES[9].img,description:'Fast student rides'},
-        {id:111,name:'Embu Taxi Services',category:'Taxi Services',area:'Embu Town',delivery_fee:'KSh 100',status:'approved',available:1,img:CATEGORIES[10].img,description:'Reliable campus taxi'},
-        {id:112,name:'Mama Fua Services',category:'Mama Fua',area:'Gakwe Gori',delivery_fee:'KSh 40',status:'approved',available:1,img:CATEGORIES[11].img,description:'Washing & cleaning'},
-        {id:113,name:'Plumbers Embu',category:'Plumbers',area:'Embu Town',delivery_fee:'KSh 80',status:'approved',available:1,img:CATEGORIES[12].img,description:'Pipe & water repairs'},
-        {id:114,name:'Fundi wa Simu Hub',category:'Fundi wa Simu',area:'G-Town',delivery_fee:'Free pickup',status:'approved',img:CATEGORIES[13].img,description:'Phone repair & unlock'},
-        {id:115,name:'Tailor Services Kayole',category:'Tailor Services',area:'Kayole',delivery_fee:'KSh 40',status:'approved',img:CATEGORIES[14].img,description:'Custom tailoring'},
-        {id:116,name:'Campus Gym Embu',category:'Gym Services',area:'Hospital Centre',delivery_fee:'Free pickup',status:'approved',img:CATEGORIES[15].img,description:'Student gym packages'},
-        {id:117,name:'Fresh Laundry Koimugo',category:'Laundry Services',area:'Koimugo',delivery_fee:'KSh 50',status:'approved',img:CATEGORIES[16].img,description:'Wash, iron & fold'},
-        {id:118,name:'Campus Print Hub',category:'Printing Services',area:'G-Town',delivery_fee:'KSh 30',status:'approved',img:CATEGORIES[17].img,description:'Printing & binding'},
-        {id:119,name:'Hotel Delight',category:'Food & Hotels',area:'Hospital Centre',delivery_fee:'KSh 50',status:'approved',img:CATEGORIES[25].img,description:'Hot meals delivered'}
+        {id:101,name:'Chapati Mapema Point',category:'Order Chapati Mapema',area:'Kangaru',delivery_fee:'KSh 20',img:CATEGORIES[0].img,description:'Hot chapati made fast'},
+        {id:102,name:'Mboga Mapema Vendor',category:'Order Mboga Mapema',area:'G-Town',delivery_fee:'KSh 30',img:CATEGORIES[1].img,description:'Fresh cooked vegetables'},
+        {id:103,name:'Mama Mboga Fresh',category:'Mama Mboga',area:'Koimugo',delivery_fee:'KSh 30',img:CATEGORIES[2].img,description:'Fresh vegetables daily'},
+        {id:104,name:'Glam Nails Embu',category:'Nail Tech Services',area:'Embu Town',delivery_fee:'Free pickup',available:1,img:CATEGORIES[3].img,description:'Nail art & manicure'},
+        {id:105,name:'Nyanya Wholesale Hub',category:'Whole Sale Nyanya',area:'Koimugo',delivery_fee:'1.5 km - KSh 60',img:CATEGORIES[4].img,description:'Wholesale tomatoes'},
+        {id:106,name:'Embu Drinks Depot',category:'Drinks',area:'Hospital Centre',delivery_fee:'KSh 50',img:CATEGORIES[5].img,description:'Cold drinks & beverages'},
+        {id:107,name:'Cereals & Grains Store',category:'Cereals',area:'Njukiri',delivery_fee:'KSh 40',img:CATEGORIES[6].img,description:'Maize, beans, flour'},
+        {id:108,name:'Mayai Tray Supplier',category:'Mayai Tray',area:'Kingdom',delivery_fee:'KSh 50',img:CATEGORIES[7].img,description:'Fresh eggs per tray'},
+        {id:109,name:'Full Chicken Grill',category:'Full Chicken',area:'Kayole',delivery_fee:'KSh 50',img:CATEGORIES[8].img,description:'Roasted full chicken'},
+        {id:110,name:'Kangaru Boda Riders',category:'Boda Boda Riders',area:'Kangaru',delivery_fee:'KSh 50',available:1,img:CATEGORIES[9].img,description:'Fast student rides'},
+        {id:111,name:'Embu Taxi Services',category:'Taxi Services',area:'Embu Town',delivery_fee:'KSh 100',available:1,img:CATEGORIES[10].img,description:'Reliable campus taxi'},
+        {id:112,name:'Embu Bike Rides',category:'Bike Ride Services',area:'G-Town',delivery_fee:'KSh 30',available:1,img:CATEGORIES[11].img,description:'Quick bicycle rides & deliveries'},
+        {id:113,name:'Mama Fua Services',category:'Mama Fua',area:'Gakwe Gori',delivery_fee:'KSh 40',available:1,img:CATEGORIES[12].img,description:'Washing & cleaning'},
+        {id:114,name:'Plumbers Embu',category:'Plumbers',area:'Embu Town',delivery_fee:'KSh 80',available:1,img:CATEGORIES[13].img,description:'Pipe & water repairs'},
+        {id:115,name:'Fundi wa Simu Hub',category:'Fundi wa Simu',area:'G-Town',delivery_fee:'Free pickup',img:CATEGORIES[14].img,description:'Phone repair & unlock'},
+        {id:116,name:'Tailor Services Kayole',category:'Tailor Services',area:'Kayole',delivery_fee:'KSh 40',img:CATEGORIES[15].img,description:'Custom tailoring'},
+        {id:117,name:'Campus Gym Embu',category:'Gym Services',area:'Hospital Centre',delivery_fee:'Free pickup',img:CATEGORIES[16].img,description:'Student gym packages'},
+        {id:118,name:'Fresh Laundry Koimugo',category:'Laundry Services',area:'Koimugo',delivery_fee:'KSh 50',img:CATEGORIES[17].img,description:'Wash, iron & fold'},
+        {id:119,name:'Campus Print Hub',category:'Printing Services',area:'G-Town',delivery_fee:'KSh 30',img:CATEGORIES[18].img,description:'Printing & binding'},
+        {id:120,name:'Gas Point Koimugo',category:'Gas Refilling',area:'Koimugo',delivery_fee:'1.2 km - KSh 60',img:'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=60',description:'6kg & 13kg gas cylinder refill'},
+        {id:121,name:'Hotel Delight',category:'Food & Hotels',area:'Hospital Centre',delivery_fee:'KSh 50',img:CATEGORIES[26].img,description:'Hot meals delivered'}
       ];
     }
     renderShops();
@@ -316,14 +308,14 @@ function renderShops(){
   list.forEach(s => { const cat = s.category || 'Other'; if(!groups[cat]) groups[cat]=[]; groups[cat].push(s); });
 
   grid.innerHTML = Object.keys(groups).map(catName => {
-    const catObj = CATEGORIES.find(c => c.name === catName) || CATEGORIES[25];
+    const catObj = CATEGORIES.find(c => c.name === catName) || CATEGORIES[26];
     const items = groups[catName];
     const supportsAvail = AVAILABILITY_CATS.includes(catName);
     return `
       <div class="h-section">
         <div class="h-head">
           <h3>${catObj.icon} ${esc(catName)}</h3>
-          <button onclick="filterCategory('${esc(catName)}')">See all →</button>
+          <button class="btn btn-outline btn-sm" onclick="filterCategory('${esc(catName)}')">See all →</button>
         </div>
         <div class="h-scroll">
           ${items.map(s => {
@@ -337,10 +329,10 @@ function renderShops(){
             return `
               <div class="h-card">
                 <button class="h-plus" onclick="openChat(${s.id}, '${esc(s.name)}')">+</button>
-                <img src="${esc(img)}" alt="${esc(s.name)}" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60'">
+                <img src="${esc(img)}" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60'">
                 <div class="h-name">${esc(s.name)}</div>
                 <div class="h-meta">📍 ${esc(s.area || 'Embu')}</div>
-                <div class="h-price">${esc(s.delivery_fee || 'Ask seller')}</div>
+                <div class="h-price">Delivery: ${esc(s.delivery_fee || 'Ask seller')}</div>
                 ${availHtml}
                 <button class="btn btn-sm" style="margin-top:6px;width:100%" onclick="openShop(${s.id})">View & Order</button>
               </div>`;
@@ -355,21 +347,18 @@ async function openShop(id){
   if(!shop){ alert('Provider not found'); return; }
   let products = [];
   try{ const d = await api('/api/shops/' + id); products = d.products || []; }catch(e){}
-  if(!products.length) products = [{id:1, name:'Sample Service / Item', price:100, icon:'📦'}];
+  if(!products.length) products = [{id:1, name:'Sample Service / Item', price:'Ask seller', icon:'📦'}];
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">${esc(shop.name)}</h2>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
     <p class="muted">📍 ${esc(shop.area)} · Delivery: ${esc(shop.delivery_fee || 'Ask seller')}</p>
-    <h3 style="margin:12px 0 6px">Products / Services</h3>
+    <h3 style="margin:12px 0 6px">Products / Services (prices set by seller)</h3>
     ${products.map(p => `
       <div class="list-item">
-        <div style="display:flex;align-items:center;gap:10px">
-          ${p.photo ? `<img src="${esc(p.photo)}" style="width:48px;height:48px;border-radius:8px;object-fit:cover">` : `<b style="font-size:22px">${esc(p.icon || '📦')}</b>`}
-          <div><b>${esc(p.name)}</b><div class="muted">${money(p.price)}</div></div>
-        </div>
-        <button class="btn btn-sm" onclick="addToCart(${shop.id}, ${p.id}, '${esc(p.name)}', ${p.price})">+ Add</button>
+        <div><b>${esc(p.icon || '📦')} ${esc(p.name)}</b><div class="muted">Price: ${esc(p.price || 'Ask seller')}</div></div>
+        <button class="btn btn-sm" onclick="addToCart(${shop.id}, ${p.id}, '${esc(p.name)}', '${esc(p.price || 'Ask seller')}')">+ Add</button>
       </div>`).join('')}
     <div style="margin-top:14px">
       <button class="btn btn-outline" onclick="openChat(${shop.id}, '${esc(shop.name)}')">💬 Chat Seller</button>
@@ -392,19 +381,17 @@ function attachLiveLocation(){
     const el = document.getElementById('landmark');
     if(el) el.value = (el.value ? el.value + ' · ' : '') + 'GPS: ' + pos.coords.latitude.toFixed(5) + ',' + pos.coords.longitude.toFixed(5);
     alert('Live location attached!');
-  }, () => alert('Could not get location. Allow location permission.'));
+  }, () => alert('Allow location permission.'));
 }
 
 function viewCart(shopId, deliveryText){
   if(!user){ closeModal(); openAuth(); return; }
-  const subtotal = cart.reduce((a,c)=>a+c.price*c.qty, 0);
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Your Order</h2>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
-    ${cart.map(c=>`<div class="list-item"><span>${esc(c.name)} x${c.qty}</span><b>${money(c.price*c.qty)}</b></div>`).join('')}
-    <div class="list-item"><span>Items Subtotal</span><b>${money(subtotal)}</b></div>
+    ${cart.map(c=>`<div class="list-item"><span>${esc(c.name)} x${c.qty}</span><b>${esc(c.price)}</b></div>`).join('')}
     <div class="list-item"><span>Delivery</span><b>${esc(deliveryText || 'Ask seller')}</b></div>
     <label>Delivery Landmark / Pin</label><input id="landmark" placeholder="e.g. Hostel B, near gate">
     <button class="btn btn-outline btn-sm" type="button" onclick="attachLiveLocation()">📍 Attach My Live Location</button>
@@ -593,7 +580,7 @@ function openCustomerCare(){
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
     <p class="muted">Call or WhatsApp Customer Care directly:</p>
-    <div class="notice" style="font-size:16px"><b>📞 Customer Care: <a href="tel:0187457099">0187457099</a></b></div>
+    <div class="notice" style="font-size:16px"><b>📞 Customer Care: <a href="tel:+254187457099">+254187457099</a></b></div>
     <label>Or leave a message for care</label>
     <textarea id="careMsg" rows="3" placeholder="Describe your issue..."></textarea>
     <button class="btn" onclick="sendCareMsg()">Save Message</button>
@@ -632,13 +619,13 @@ function openUpdates(){
   document.getElementById('shopsSection').style.display='none';
   document.getElementById('updatesSection').style.display='block';
   const adGroups = {
-    'Fashion & Design': [{title:'Ladies Glam Salon', text:'Student haircut + wash KSh 150 every Tuesday.', area:'Embu Town', img:CATEGORIES[19].img}],
+    'Fashion & Design': [{title:'Ladies Glam Salon', text:'Student haircut + wash KSh 150 every Tuesday.', area:'Embu Town', img:CATEGORIES[20].img}],
     'Bars & Restaurants': [
-      {title:'Hotel Delight', text:'Fresh nyama choma & chips — 20% off for students this week!', area:'Hospital Centre', img:CATEGORIES[25].img},
+      {title:'Hotel Delight', text:'Fresh nyama choma & chips — 20% off for students this week!', area:'Hospital Centre', img:CATEGORIES[26].img},
       {title:'Embu Drinks Depot', text:'Cold drinks delivered to hostels.', area:'Hospital Centre', img:CATEGORIES[5].img}
     ],
-    'Soccer Events': [{title:'Campus Derby Match', text:'University of Embu vs Embu Town FC — Saturday 3PM at Embu Stadium.', area:'Embu Town', img:CATEGORIES[15].img}],
-    'Public Functions': [{title:'Thrift Items Njukiri', text:'New bales of branded items just arrived — KSh 100 & KSh 200 sections!', area:'Njukiri', img:CATEGORIES[20].img}]
+    'Soccer Events': [{title:'Campus Derby Match', text:'University vs Embu Town FC — Saturday 3PM at Embu Stadium.', area:'Embu Town', img:CATEGORIES[16].img}],
+    'Public Functions': [{title:'Thrift Items Njukiri', text:'New bales of branded items just arrived!', area:'Njukiri', img:CATEGORIES[21].img}]
   };
   document.getElementById('updatesList').innerHTML = `
     <div class="card" style="padding:16px;margin-bottom:8px">
@@ -655,7 +642,7 @@ function openUpdates(){
       <div class="grid" style="padding:0">
         ${adGroups[group].map(a => `
           <div class="card">
-            <img class="card-img" src="${a.img}" alt="${a.title}">
+            <img class="card-img" src="${a.img}">
             <div class="card-body">
               <span class="tag">${esc(group)}</span>
               <h3>${a.title}</h3>
@@ -730,7 +717,7 @@ function openDashboard(){
     <label>Location Area</label><select id="sArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
     <label>Description</label><input id="sDesc" placeholder="What you offer">
     <label>Phone (for WhatsApp orders)</label><input id="sPhone" placeholder="07XXXXXXXX">
-    <label>Delivery Fee / Distance (numbers or letters)</label><input id="sFee" type="text" value="KSh 50" placeholder="e.g. 1.5 km · KSh 80">
+    <label>Delivery Fee / Distance</label><input id="sFee" type="text" value="KSh 50" placeholder="e.g. 1.5 km · KSh 80">
     <button class="btn" onclick="createShop()">Save Shop & Pay</button>
     <button class="btn btn-outline" onclick="openMyShop()">My Shop, Availability & Products</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back to Dashboard</button>`);
@@ -752,7 +739,6 @@ async function createShop(){
       <h2>Activate Your Shop — ${money(p.fee)}</h2>
       <div class="notice">Pay <b>${money(p.fee)}</b> to M-Pesa Till <b>${esc(p.till||'SET_YOUR_TILL')}</b>.</div>
       <p><b>Reference:</b> ${esc(p.reference)}</p>
-      <p class="muted">After payment is confirmed, your shop goes live for 30 days.</p>
       <button class="btn-wa" onclick="window.open('${whatsappLink(CARE_PHONE, 'Seller payment reference ' + p.reference)}','_blank')">📲 Send Proof on WhatsApp</button>
       <button class="btn" onclick="closeModal(); loadShops();">Got it</button>
       <button class="btn btn-outline" onclick="openDashboard()">⬅ Back</button>`);
@@ -769,7 +755,7 @@ async function openMyShop(){
     let expiryHtml = '';
     if(shop.expires_at){
       const daysLeft = Math.ceil((Number(shop.expires_at) - Date.now()) / 86400000);
-      if(daysLeft <= 0) expiryHtml = `<div class="notice error"><b>⚠️ Subscription Expired!</b> Your shop is hidden. Renew to go live again.</div>`;
+      if(daysLeft <= 0) expiryHtml = `<div class="notice error"><b>⚠️ Subscription Expired!</b> Renew to go live.</div>`;
       else if(daysLeft <= 3) expiryHtml = `<div class="notice error"><b>⚠️ Expiring soon:</b> ${daysLeft} day(s) left.</div>`;
       else expiryHtml = `<div class="notice success">✅ Subscription active — ${daysLeft} day(s) left.</div>`;
     }
@@ -789,10 +775,10 @@ async function openMyShop(){
       <p class="muted">Status: ${esc(shop.status)} · Area: ${esc(shop.area)} · Delivery: ${esc(shop.delivery_fee||'Ask seller')}</p>
       ${expiryHtml}${availHtml}
       <h3 style="margin:12px 0 6px">Your Products (Add / Remove)</h3>
-      ${(p.products||[]).map(pr=>`<div class="list-item"><div><b>${esc(pr.icon||'📦')} ${esc(pr.name)}</b> <span class="tag">${esc(pr.item_class||'')}</span><div class="muted">${money(pr.price)}</div></div><button class="btn btn-outline btn-sm" onclick="deleteProduct(${pr.id})">Remove</button></div>`).join('') || '<p class="muted">No products yet.</p>'}
+      ${(p.products||[]).map(pr=>`<div class="list-item"><div><b>${esc(pr.icon||'📦')} ${esc(pr.name)}</b> <span class="tag">${esc(pr.item_class||'')}</span><div class="muted">Price: ${esc(pr.price||'Ask seller')}</div></div><button class="btn btn-outline btn-sm" onclick="deleteProduct(${pr.id})">Remove</button></div>`).join('') || '<p class="muted">No products yet.</p>'}
       <h3 style="margin:12px 0 6px">Add Product</h3>
       <label>Name</label><input id="pName" placeholder="e.g. Chapati">
-      <label>Price (KSh)</label><input id="pPrice" type="number" placeholder="50">
+      <label>Price (seller writes price)</label><input id="pPrice" type="text" placeholder="e.g. KSh 50 or Negotiable">
       <label>Description</label><input id="pDesc" placeholder="Optional">
       <label>Icon</label><input id="pIcon" value="📦">
       <label>Classification</label><select id="pClass" onchange="toggleCustomClass()">${ITEM_CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>
@@ -808,21 +794,21 @@ function toggleCustomClass(){
 }
 
 async function toggleAvailability(shopId, val){
-  try{ await api('/api/shops/' + shopId + '/availability', { method:'PUT', body: JSON.stringify({ available: val }) }); alert(val?'You are now Available 🟢':'You are now Not Available 🔴'); openMyShop(); loadShops(); }catch(e){ alert(e.message); }
+  try{ await api('/api/shops/' + shopId + '/availability', { method:'PUT', body: JSON.stringify({ available: val }) }); alert(val?'Available 🟢':'Not Available 🔴'); openMyShop(); loadShops(); }catch(e){ alert(e.message); }
 }
 
 async function addProduct(shopId){
   const name = document.getElementById('pName').value.trim();
-  const price = Number(document.getElementById('pPrice').value);
-  if(!name || !price){ alert('Enter name and price'); return; }
+  const price = document.getElementById('pPrice').value.trim();
+  if(!name){ alert('Enter name'); return; }
   let itemClass = document.getElementById('pClass').value;
   if(itemClass === 'Others'){
     const custom = document.getElementById('pCustomClass').value.trim();
-    if(!custom){ alert('Please write your custom category'); return; }
+    if(!custom){ alert('Write your custom category'); return; }
     itemClass = custom;
   }
   try{
-    await api('/api/products', { method:'POST', body: JSON.stringify({ shop_id: shopId, name, price, description: document.getElementById('pDesc').value, icon: document.getElementById('pIcon').value, item_class: itemClass }) });
+    await api('/api/products', { method:'POST', body: JSON.stringify({ shop_id: shopId, name, price: price || 'Ask seller', description: document.getElementById('pDesc').value, icon: document.getElementById('pIcon').value, item_class: itemClass }) });
     alert('Product added!'); openMyShop();
   }catch(e){ alert(e.message); }
 }
@@ -837,13 +823,20 @@ async function openAdmin(){
   if(user.email !== ADMIN_EMAIL){ alert('Admin access is restricted to Calvin only.'); return; }
   try{
     const d = await api('/api/admin/payments');
+    const s = d.stats || {};
     showModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 style="margin:0">Admin Dashboard</h2>
         <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
       </div>
-      <p class="muted">Calvin only · 5% commission tracked internally</p>
-      <h3 style="margin:12px 0 6px">Seller Payments</h3>
+      <p class="muted">Admin: ${esc(user.email)}</p>
+      <div class="notice success">
+        <b>Total Joined Users:</b> ${s.totalUsers||0}<br>
+        <b>Sellers:</b> ${s.totalSellers||0} · <b>Customers:</b> ${s.totalCustomers||0}<br>
+        <b>Shops:</b> ${s.totalShops||0} · <b>Orders:</b> ${s.totalOrders||0}<br>
+        <b>5% Commission tracked:</b> ${money(s.totalCommission||0)}
+      </div>
+      <h3 style="margin:12px 0 6px">Seller Payments (Approve Manually)</h3>
       ${(d.payments||[]).map(p=>`<div class="list-item"><div><b>${esc(p.seller_email)}</b><div class="muted">Shop ID: ${p.shop_id} · ${money(p.amount)}</div><div class="muted">Ref: ${esc(p.reference)}</div></div><div style="text-align:right"><div class="muted">${esc(p.status)}</div>${p.status==='pending'?`<button class="btn btn-sm" onclick="confirmPayment('${esc(p.reference)}')">Confirm Paid</button>`:''}</div></div>`).join('') || '<p class="muted">No payments yet.</p>'}
       <button class="btn btn-outline" style="margin-top:12px" onclick="closeModal()">⬅ Back to Dashboard</button>`);
   }catch(e){ alert(e.message); }

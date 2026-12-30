@@ -8,12 +8,12 @@ const { initDb, run, getOne, getAll } = require('./db');
 const { sendCodeEmail } = require('./utils/email');
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '12mb' }));
 app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const codes = new Map();
-const ADMIN_EMAIL = 'calviniec5@gmail.com';
+const ADMIN_EMAIL = 'calvinayisi5@gmail.com';
 
 const PRODUCT_SELLER_CATS = [
   'Product Sellers','Whole Sale Nyanya','Cereals','Mayai Tray','Drinks',
@@ -90,6 +90,7 @@ app.post('/api/auth/login', async (req, res) => {
   res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '365d' }), user });
 });
 
+// Shops
 app.get('/api/shops', (req, res) => {
   const now = Date.now();
   if (req.query.owner) {
@@ -113,9 +114,18 @@ app.post('/api/shops', auth, (req, res) => {
   if (!name) return res.status(400).json({ error: 'Name required' });
   const id = run(
     'INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, photo, status, available, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-    [req.user.id, name, category || 'Other', area || 'Embu Town', description || '', phone || '', delivery_fee || 'KSh 50', icon || '🏪', photo || '', 'pending_payment', 1, Date.now()]
+    [req.user.id, name, category || 'Other', area || 'Embu Town', description || '', phone || '', delivery_fee || 'Ask seller', icon || '🏪', photo || '', 'pending_payment', 1, Date.now()]
   );
   res.json({ success: true, shop_id: id });
+});
+
+app.put('/api/shops/:id/availability', auth, (req, res) => {
+  const shop = getOne('SELECT * FROM shops WHERE id = ?', [req.params.id]);
+  if (!shop) return res.status(404).json({ error: 'Shop not found' });
+  if (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your shop' });
+  const val = req.body.available ? 1 : 0;
+  run('UPDATE shops SET available = ?, busy_until = ? WHERE id = ?', [val, val ? null : Date.now() + 10 * 60 * 1000, shop.id]);
+  res.json({ success: true });
 });
 
 app.put('/api/shops/:id', auth, (req, res) => {
@@ -128,22 +138,14 @@ app.put('/api/shops/:id', auth, (req, res) => {
   res.json({ success: true });
 });
 
-app.put('/api/shops/:id/availability', auth, (req, res) => {
-  const shop = getOne('SELECT * FROM shops WHERE id = ?', [req.params.id]);
-  if (!shop) return res.status(404).json({ error: 'Shop not found' });
-  if (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your shop' });
-  const val = req.body.available ? 1 : 0;
-  run('UPDATE shops SET available = ?, busy_until = ? WHERE id = ?', [val, val ? null : Date.now() + 10 * 60 * 1000, shop.id]);
-  res.json({ success: true });
-});
-
+// Products
 app.post('/api/products', auth, (req, res) => {
   const { shop_id, name, price, description, icon, item_class, photo } = req.body;
   const shop = getOne('SELECT * FROM shops WHERE id = ?', [shop_id]);
   if (!shop || (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL)) return res.status(403).json({ error: 'Not your shop' });
   const id = run(
     'INSERT INTO products (shop_id, name, price, description, icon, item_class, photo, created_at) VALUES (?,?,?,?,?,?,?,?)',
-    [shop_id, name, Number(price), description || '', icon || '📦', item_class || 'Others', photo || '', Date.now()]
+    [shop_id, name, price || 'Ask seller', description || '', icon || '📦', item_class || 'Others', photo || '', Date.now()]
   );
   res.json({ success: true, product_id: id });
 });
@@ -155,7 +157,7 @@ app.put('/api/products/:id', auth, (req, res) => {
   if (!shop || (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL)) return res.status(403).json({ error: 'Not allowed' });
   const { name, price, description, icon, item_class } = req.body;
   run('UPDATE products SET name=?, price=?, description=?, icon=?, item_class=? WHERE id=?',
-    [name ?? p.name, Number(price ?? p.price), description ?? p.description, icon ?? p.icon, item_class ?? p.item_class, p.id]);
+    [name ?? p.name, price ?? p.price, description ?? p.description, icon ?? p.icon, item_class ?? p.item_class, p.id]);
   res.json({ success: true });
 });
 
@@ -168,6 +170,7 @@ app.delete('/api/products/:id', auth, (req, res) => {
   res.json({ success: true });
 });
 
+// Orders
 app.post('/api/orders', auth, (req, res) => {
   const { shop_id, items, landmark, note } = req.body;
   const shop = getOne('SELECT * FROM shops WHERE id = ?', [shop_id]);
@@ -176,20 +179,20 @@ app.post('/api/orders', auth, (req, res) => {
   const cleanItems = items.map(it => {
     const p = getOne('SELECT * FROM products WHERE id = ? AND shop_id = ?', [it.product_id, shop_id]);
     const qty = Math.max(1, Number(it.qty) || 1);
-    subtotal += p.price * qty;
+    const numericPrice = Number(String(p.price || '').replace(/[^0-9.]/g, '')) || 0;
+    subtotal += numericPrice * qty;
     return { product_id: p.id, name: p.name, price: p.price, qty };
   });
-  const total = subtotal;
   const commission = Math.round(subtotal * 0.05);
   const id = run(
     'INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, 0, total, commission, landmark || '', note || '', 'pending', Date.now()]
+    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, 0, subtotal, commission, landmark || '', note || '', 'pending', Date.now()]
   );
   const availCats = ['Boda Boda Riders','Mama Fua','Plumbers','Nail Tech Services','Taxi Services'];
   if(availCats.includes(shop.category)){
     run('UPDATE shops SET busy_until = ? WHERE id = ?', [Date.now() + 10 * 60 * 1000, shop_id]);
   }
-  res.json({ success: true, order_id: id, total, commission });
+  res.json({ success: true, order_id: id, total: subtotal, commission });
 });
 
 app.get('/api/orders/my', auth, (req, res) => {
@@ -197,16 +200,7 @@ app.get('/api/orders/my', auth, (req, res) => {
   res.json({ orders: orders.map(o => ({ ...o, items: JSON.parse(o.items) })) });
 });
 
-app.get('/api/orders/seller', auth, (req, res) => {
-  const orders = getAll('SELECT o.*, s.name AS shop_name FROM orders o JOIN shops s ON s.id=o.shop_id WHERE s.owner_id=? ORDER BY o.id DESC', [req.user.id]);
-  res.json({ orders: orders.map(o => ({ ...o, items: JSON.parse(o.items) })) });
-});
-
-app.put('/api/orders/:id/status', auth, (req, res) => {
-  run('UPDATE orders SET status = ? WHERE id = ?', [req.body.status, req.params.id]);
-  res.json({ success: true });
-});
-
+// Messages
 app.get('/api/messages/:shopId', (req, res) =>
   res.json({ messages: getAll('SELECT * FROM messages WHERE shop_id=? ORDER BY id ASC', [req.params.shopId]) })
 );
@@ -218,25 +212,29 @@ app.post('/api/messages', auth, (req, res) => {
   res.json({ success: true, message_id: id });
 });
 
-app.get('/api/payment/config', (_, res) => {
-  const till = getOne("SELECT value FROM platform_settings WHERE key='mpesa_till'").value;
-  res.json({ mpesa_till: till });
-});
-
+// Payments
 app.post('/api/payment/seller/initiate', auth, (req, res) => {
   const shopId = req.body.shop_id || 0;
   const shop = shopId ? getOne('SELECT * FROM shops WHERE id = ?', [shopId]) : null;
   const fee = sellerFeeFor(shop ? shop.category : '');
-  const till = getOne("SELECT value FROM platform_settings WHERE key='mpesa_till'").value;
+  const till = getOne("SELECT value FROM platform_settings WHERE key='mpesa_till'")?.value || 'SET_YOUR_TILL';
   const ref = 'CC_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
   run('INSERT INTO seller_payments (shop_id, seller_email, amount, reference, status, created_at) VALUES (?,?,?,?,?,?)',
     [shopId, req.user.email, fee, ref, 'pending', Date.now()]);
   res.json({ success: true, reference: ref, fee, till });
 });
 
+// Admin
 app.get('/api/admin/payments', auth, (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
-  res.json({ payments: getAll('SELECT * FROM seller_payments ORDER BY id DESC') });
+  const payments = getAll('SELECT * FROM seller_payments ORDER BY id DESC');
+  const totalUsers = getOne('SELECT COUNT(*) c FROM users').c;
+  const totalSellers = getOne("SELECT COUNT(*) c FROM users WHERE role='seller'").c;
+  const totalCustomers = getOne("SELECT COUNT(*) c FROM users WHERE role='customer'").c;
+  const totalShops = getOne('SELECT COUNT(*) c FROM shops').c;
+  const totalOrders = getOne('SELECT COUNT(*) c FROM orders').c;
+  const totalCommission = getOne('SELECT COALESCE(SUM(commission),0) r FROM orders').r;
+  res.json({ payments, stats: { totalUsers, totalSellers, totalCustomers, totalShops, totalOrders, totalCommission } });
 });
 
 app.post('/api/admin/payment/confirm/:reference', auth, (req, res) => {

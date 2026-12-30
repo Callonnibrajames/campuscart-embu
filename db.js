@@ -22,7 +22,7 @@ async function initDb() {
       owner_id INTEGER NOT NULL,
       name TEXT NOT NULL, category TEXT, area TEXT,
       description TEXT, phone TEXT,
-      delivery_fee TEXT DEFAULT 'KSh 50',
+      delivery_fee TEXT DEFAULT 'Ask seller',
       icon TEXT DEFAULT '🏪', photo TEXT,
       status TEXT DEFAULT 'pending_payment',
       available INTEGER DEFAULT 1,
@@ -33,7 +33,7 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS products (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       shop_id INTEGER NOT NULL,
-      name TEXT NOT NULL, price INTEGER NOT NULL,
+      name TEXT NOT NULL, price TEXT DEFAULT 'Ask seller',
       description TEXT, icon TEXT DEFAULT '📦',
       item_class TEXT DEFAULT 'Others', photo TEXT,
       created_at INTEGER NOT NULL
@@ -72,7 +72,8 @@ async function initDb() {
   addColumnIfMissing('products', 'item_class', "TEXT DEFAULT 'Others'");
   addColumnIfMissing('products', 'photo', 'TEXT');
 
-  run("UPDATE users SET role='admin' WHERE email='calviniec5@gmail.com'");
+  run("UPDATE users SET role='customer' WHERE role='admin' AND email!='calvinayisi5@gmail.com'");
+  run("UPDATE users SET role='admin' WHERE email='calvinayisi5@gmail.com'");
   run("INSERT OR IGNORE INTO platform_settings (key, value) VALUES ('mpesa_till', 'SET_YOUR_TILL')");
   saveDb();
 }
