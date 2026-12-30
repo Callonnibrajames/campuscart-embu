@@ -852,8 +852,8 @@ async function openAdmin(){
   if(!user){ openAuth(); return; }
   if(user.email !== ADMIN_EMAIL){ alert('Admin access is restricted to Calvin only.'); return; }
   try{
-    const stats = await api('/api/admin/stats');
     const d = await api('/api/admin/payments');
+    const stats = d.stats || {};
     showModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 style="margin:0">Admin Dashboard</h2>
