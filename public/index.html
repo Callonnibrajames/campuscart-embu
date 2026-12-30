@@ -173,7 +173,7 @@ const CATEGORIES = [
   { name:'Second-hand Items', icon:'👕', img:'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=400&q=60' },
   { name:'Electronics Shops', icon:'📺', img:'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=400&q=60' },
   { name:'Vendors', icon:'🛒', img:'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=60' },
-  { name:'Gas Refilling', icon:'🛢️', img:'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=60' },
+  { name:'Gas Refilling', icon:'🛢️', img:'https://images.unsplash.com/photo-1611095973763-414019e72400?auto=format&fit=crop&w=400&q=60' },
   { name:'Loan Services', icon:'💰', img:'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=400&q=60' },
   { name:'Food & Hotels', icon:'🍛', img:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=60' }
 ];
@@ -266,27 +266,27 @@ async function loadShops(){
     allShops = (d.shops || []).filter(s => !isExpired(s));
     if(!allShops.length){
       allShops = [
-        {id:101,name:'Chapati Mapema Point',category:'Order Chapati Mapema',area:'Kangaru',delivery_fee:'KSh 20',img:CATEGORIES[0].img,description:'Hot chapati made fast'},
-        {id:102,name:'Mboga Mapema Vendor',category:'Order Mboga Mapema',area:'G-Town',delivery_fee:'KSh 30',img:CATEGORIES[1].img,description:'Fresh cooked vegetables'},
-        {id:103,name:'Mama Mboga Fresh',category:'Mama Mboga',area:'Koimugo',delivery_fee:'KSh 30',img:CATEGORIES[2].img,description:'Fresh vegetables daily'},
-        {id:104,name:'Glam Nails Embu',category:'Nail Tech Services',area:'Embu Town',delivery_fee:'Free pickup',available:1,img:CATEGORIES[3].img,description:'Nail art & manicure'},
-        {id:105,name:'Nyanya Wholesale Hub',category:'Whole Sale Nyanya',area:'Koimugo',delivery_fee:'1.5 km - KSh 60',img:CATEGORIES[4].img,description:'Wholesale tomatoes'},
-        {id:106,name:'Embu Drinks Depot',category:'Drinks',area:'Hospital Centre',delivery_fee:'KSh 50',img:CATEGORIES[5].img,description:'Cold drinks & beverages'},
-        {id:107,name:'Cereals & Grains Store',category:'Cereals',area:'Njukiri',delivery_fee:'KSh 40',img:CATEGORIES[6].img,description:'Maize, beans, flour'},
-        {id:108,name:'Mayai Tray Supplier',category:'Mayai Tray',area:'Kingdom',delivery_fee:'KSh 50',img:CATEGORIES[7].img,description:'Fresh eggs per tray'},
-        {id:109,name:'Full Chicken Grill',category:'Full Chicken',area:'Kayole',delivery_fee:'KSh 50',img:CATEGORIES[8].img,description:'Roasted full chicken'},
-        {id:110,name:'Kangaru Boda Riders',category:'Boda Boda Riders',area:'Kangaru',delivery_fee:'KSh 50',available:1,img:CATEGORIES[9].img,description:'Fast student rides'},
-        {id:111,name:'Embu Taxi Services',category:'Taxi Services',area:'Embu Town',delivery_fee:'KSh 100',available:1,img:CATEGORIES[10].img,description:'Reliable campus taxi'},
-        {id:112,name:'Embu Bike Rides',category:'Bike Ride Services',area:'G-Town',delivery_fee:'KSh 30',available:1,img:CATEGORIES[11].img,description:'Quick bicycle rides & deliveries'},
-        {id:113,name:'Mama Fua Services',category:'Mama Fua',area:'Gakwe Gori',delivery_fee:'KSh 40',available:1,img:CATEGORIES[12].img,description:'Washing & cleaning'},
-        {id:114,name:'Plumbers Embu',category:'Plumbers',area:'Embu Town',delivery_fee:'KSh 80',available:1,img:CATEGORIES[13].img,description:'Pipe & water repairs'},
-        {id:115,name:'Fundi wa Simu Hub',category:'Fundi wa Simu',area:'G-Town',delivery_fee:'Free pickup',img:CATEGORIES[14].img,description:'Phone repair & unlock'},
-        {id:116,name:'Tailor Services Kayole',category:'Tailor Services',area:'Kayole',delivery_fee:'KSh 40',img:CATEGORIES[15].img,description:'Custom tailoring'},
-        {id:117,name:'Campus Gym Embu',category:'Gym Services',area:'Hospital Centre',delivery_fee:'Free pickup',img:CATEGORIES[16].img,description:'Student gym packages'},
-        {id:118,name:'Fresh Laundry Koimugo',category:'Laundry Services',area:'Koimugo',delivery_fee:'KSh 50',img:CATEGORIES[17].img,description:'Wash, iron & fold'},
-        {id:119,name:'Campus Print Hub',category:'Printing Services',area:'G-Town',delivery_fee:'KSh 30',img:CATEGORIES[18].img,description:'Printing & binding'},
-        {id:120,name:'Gas Point Koimugo',category:'Gas Refilling',area:'Koimugo',delivery_fee:'1.2 km - KSh 60',img:'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=60',description:'6kg & 13kg gas cylinder refill'},
-        {id:121,name:'Hotel Delight',category:'Food & Hotels',area:'Hospital Centre',delivery_fee:'KSh 50',img:CATEGORIES[26].img,description:'Hot meals delivered'}
+        {id:101,name:'Chapati Mapema Point',category:'Order Chapati Mapema',area:'Kangaru',delivery_fee:'',img:CATEGORIES[0].img,description:'Hot chapati made fast'},
+        {id:102,name:'Mboga Mapema Vendor',category:'Order Mboga Mapema',area:'G-Town',delivery_fee:'',img:CATEGORIES[1].img,description:'Fresh cooked vegetables'},
+        {id:103,name:'Mama Mboga Fresh',category:'Mama Mboga',area:'Koimugo',delivery_fee:'',img:CATEGORIES[2].img,description:'Fresh vegetables daily'},
+        {id:104,name:'Glam Nails Embu',category:'Nail Tech Services',area:'Embu Town',delivery_fee:'',available:1,img:CATEGORIES[3].img,description:'Nail art & manicure'},
+        {id:105,name:'Nyanya Wholesale Hub',category:'Whole Sale Nyanya',area:'Koimugo',delivery_fee:'',img:CATEGORIES[4].img,description:'Wholesale tomatoes'},
+        {id:106,name:'Embu Drinks Depot',category:'Drinks',area:'Hospital Centre',delivery_fee:'',img:CATEGORIES[5].img,description:'Cold drinks & beverages'},
+        {id:107,name:'Cereals & Grains Store',category:'Cereals',area:'Njukiri',delivery_fee:'',img:CATEGORIES[6].img,description:'Maize, beans, flour'},
+        {id:108,name:'Mayai Tray Supplier',category:'Mayai Tray',area:'Kingdom',delivery_fee:'',img:CATEGORIES[7].img,description:'Fresh eggs per tray'},
+        {id:109,name:'Full Chicken Grill',category:'Full Chicken',area:'Kayole',delivery_fee:'',img:CATEGORIES[8].img,description:'Roasted full chicken'},
+        {id:110,name:'Kangaru Boda Riders',category:'Boda Boda Riders',area:'Kangaru',delivery_fee:'',available:1,img:CATEGORIES[9].img,description:'Fast student rides'},
+        {id:111,name:'Embu Taxi Services',category:'Taxi Services',area:'Embu Town',delivery_fee:'',available:1,img:CATEGORIES[10].img,description:'Reliable campus taxi'},
+        {id:112,name:'Embu Bike Rides',category:'Bike Ride Services',area:'G-Town',delivery_fee:'',available:1,img:CATEGORIES[11].img,description:'Quick bicycle rides & deliveries'},
+        {id:113,name:'Mama Fua Services',category:'Mama Fua',area:'Gakwe Gori',delivery_fee:'',available:1,img:CATEGORIES[12].img,description:'Washing & cleaning'},
+        {id:114,name:'Plumbers Embu',category:'Plumbers',area:'Embu Town',delivery_fee:'',available:1,img:CATEGORIES[13].img,description:'Pipe & water repairs'},
+        {id:115,name:'Fundi wa Simu Hub',category:'Fundi wa Simu',area:'G-Town',delivery_fee:'',img:CATEGORIES[14].img,description:'Phone repair & unlock'},
+        {id:116,name:'Tailor Services Kayole',category:'Tailor Services',area:'Kayole',delivery_fee:'',img:CATEGORIES[15].img,description:'Custom tailoring'},
+        {id:117,name:'Campus Gym Embu',category:'Gym Services',area:'Hospital Centre',delivery_fee:'',img:CATEGORIES[16].img,description:'Student gym packages'},
+        {id:118,name:'Fresh Laundry Koimugo',category:'Laundry Services',area:'Koimugo',delivery_fee:'',img:CATEGORIES[17].img,description:'Wash, iron & fold'},
+        {id:119,name:'Campus Print Hub',category:'Printing Services',area:'G-Town',delivery_fee:'',img:CATEGORIES[18].img,description:'Printing & binding'},
+        {id:120,name:'Pro Gas Refilling Koimugo',category:'Gas Refilling',area:'Koimugo',delivery_fee:'',img:CATEGORIES[24].img,description:'Pro Gas 6kg & 13kg cylinder refill'},
+        {id:121,name:'Hotel Delight',category:'Food & Hotels',area:'Hospital Centre',delivery_fee:'',img:CATEGORIES[26].img,description:'Hot meals delivered'}
       ];
     }
     renderShops();
@@ -326,13 +326,14 @@ function renderShops(){
               const avail = (s.available !== 0) && !busyUntil;
               availHtml = avail ? `<span class="avail-pill avail-yes">🟢 Available</span>` : `<span class="avail-pill avail-no">🔴 Busy / 10 min</span>`;
             }
+            const deliveryText = s.delivery_fee ? `Delivery: ${esc(s.delivery_fee)}` : 'Delivery: Ask provider';
             return `
               <div class="h-card">
                 <button class="h-plus" onclick="openChat(${s.id}, '${esc(s.name)}')">+</button>
                 <img src="${esc(img)}" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60'">
                 <div class="h-name">${esc(s.name)}</div>
                 <div class="h-meta">📍 ${esc(s.area || 'Embu')}</div>
-                <div class="h-price">Delivery: ${esc(s.delivery_fee || 'Ask seller')}</div>
+                <div class="h-price">${deliveryText}</div>
                 ${availHtml}
                 <button class="btn btn-sm" style="margin-top:6px;width:100%" onclick="openShop(${s.id})">View & Order</button>
               </div>`;
@@ -348,12 +349,13 @@ async function openShop(id){
   let products = [];
   try{ const d = await api('/api/shops/' + id); products = d.products || []; }catch(e){}
   if(!products.length) products = [{id:1, name:'Sample Service / Item', price:'Ask seller', icon:'📦'}];
+  const deliveryText = shop.delivery_fee ? `Delivery: ${esc(shop.delivery_fee)}` : 'Delivery: Ask provider';
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">${esc(shop.name)}</h2>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
-    <p class="muted">📍 ${esc(shop.area)} · Delivery: ${esc(shop.delivery_fee || 'Ask seller')}</p>
+    <p class="muted">📍 ${esc(shop.area)} · ${deliveryText}</p>
     <h3 style="margin:12px 0 6px">Products / Services (prices set by seller)</h3>
     ${products.map(p => `
       <div class="list-item">
@@ -362,7 +364,7 @@ async function openShop(id){
       </div>`).join('')}
     <div style="margin-top:14px">
       <button class="btn btn-outline" onclick="openChat(${shop.id}, '${esc(shop.name)}')">💬 Chat Seller</button>
-      <button class="btn" onclick="viewCart(${shop.id}, '${esc(shop.delivery_fee || 'Ask seller')}')">Cart (<span id="cartCount">${cart.length}</span>)</button>
+      <button class="btn" onclick="viewCart(${shop.id}, '${esc(shop.delivery_fee || '')}')">Cart (<span id="cartCount">${cart.length}</span>)</button>
       <button class="btn btn-outline" onclick="closeModal()">⬅ Back to Dashboard</button>
     </div>`);
 }
@@ -386,13 +388,14 @@ function attachLiveLocation(){
 
 function viewCart(shopId, deliveryText){
   if(!user){ closeModal(); openAuth(); return; }
+  const dText = deliveryText ? `Delivery: ${esc(deliveryText)}` : 'Delivery: Ask provider';
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Your Order</h2>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
     ${cart.map(c=>`<div class="list-item"><span>${esc(c.name)} x${c.qty}</span><b>${esc(c.price)}</b></div>`).join('')}
-    <div class="list-item"><span>Delivery</span><b>${esc(deliveryText || 'Ask seller')}</b></div>
+    <div class="list-item"><span>${dText}</span><b></b></div>
     <label>Delivery Landmark / Pin</label><input id="landmark" placeholder="e.g. Hostel B, near gate">
     <button class="btn btn-outline btn-sm" type="button" onclick="attachLiveLocation()">📍 Attach My Live Location</button>
     <label style="margin-top:10px">Your Location Area</label>
@@ -717,7 +720,8 @@ function openDashboard(){
     <label>Location Area</label><select id="sArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
     <label>Description</label><input id="sDesc" placeholder="What you offer">
     <label>Phone (for WhatsApp orders)</label><input id="sPhone" placeholder="07XXXXXXXX">
-    <label>Delivery Fee / Distance</label><input id="sFee" type="text" value="KSh 50" placeholder="e.g. 1.5 km · KSh 80">
+    <label>Delivery Fee / Distance (written by you, the provider)</label>
+    <input id="sFee" type="text" placeholder="e.g. 1.5 km · KSh 80, Free within campus, or leave blank">
     <button class="btn" onclick="createShop()">Save Shop & Pay</button>
     <button class="btn btn-outline" onclick="openMyShop()">My Shop, Availability & Products</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back to Dashboard</button>`);
@@ -772,13 +776,13 @@ async function openMyShop(){
         <h2 style="margin:0">${esc(shop.name)}</h2>
         <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
       </div>
-      <p class="muted">Status: ${esc(shop.status)} · Area: ${esc(shop.area)} · Delivery: ${esc(shop.delivery_fee||'Ask seller')}</p>
+      <p class="muted">Status: ${esc(shop.status)} · Area: ${esc(shop.area)} · Delivery: ${esc(shop.delivery_fee||'Ask provider')}</p>
       ${expiryHtml}${availHtml}
       <h3 style="margin:12px 0 6px">Your Products (Add / Remove)</h3>
       ${(p.products||[]).map(pr=>`<div class="list-item"><div><b>${esc(pr.icon||'📦')} ${esc(pr.name)}</b> <span class="tag">${esc(pr.item_class||'')}</span><div class="muted">Price: ${esc(pr.price||'Ask seller')}</div></div><button class="btn btn-outline btn-sm" onclick="deleteProduct(${pr.id})">Remove</button></div>`).join('') || '<p class="muted">No products yet.</p>'}
       <h3 style="margin:12px 0 6px">Add Product</h3>
       <label>Name</label><input id="pName" placeholder="e.g. Chapati">
-      <label>Price (seller writes price)</label><input id="pPrice" type="text" placeholder="e.g. KSh 50 or Negotiable">
+      <label>Price (written by seller)</label><input id="pPrice" type="text" placeholder="e.g. KSh 50 or Negotiable">
       <label>Description</label><input id="pDesc" placeholder="Optional">
       <label>Icon</label><input id="pIcon" value="📦">
       <label>Classification</label><select id="pClass" onchange="toggleCustomClass()">${ITEM_CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>
