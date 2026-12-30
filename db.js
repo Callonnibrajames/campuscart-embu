@@ -61,6 +61,20 @@ async function initDb() {
     );
     CREATE TABLE IF NOT EXISTS platform_settings (
       key TEXT PRIMARY KEY, value TEXT NOT NULL
+    );    CREATE TABLE IF NOT EXISTS adverts (
+      id SERIAL PRIMARY KEY,
+      user_email TEXT,
+      name TEXT NOT NULL,
+      text TEXT NOT NULL,
+      group_name TEXT DEFAULT 'Others',
+      area TEXT,
+      package_name TEXT,
+      days INTEGER DEFAULT 7,
+      amount INTEGER DEFAULT 300,
+      image TEXT,
+      reference TEXT,
+      status TEXT DEFAULT 'pending',
+      created_at BIGINT NOT NULL
     );
   `);
 
