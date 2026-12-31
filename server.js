@@ -8,11 +8,21 @@ const { initDb, run, getOne, getAll } = require('./db');
 const { sendCodeEmail } = require('./utils/email');
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const codes = new Map();
+const ADMIN_EMAIL = 'calviniec5@gmail.com';
+
+const PRODUCT_SELLER_CATS = [
+  'Product Sellers','Whole Sale Nyanya','Cereals','Mayai Tray','Drinks',
+  'Second-hand Items','Electronics Shops','Vendors','Gas Refilling',
+  'Men Fashion Designs','Ladies Fashion Designs','Mama Mboga'
+];
+function sellerFeeFor(category){
+  return PRODUCT_SELLER_CATS.includes(category) ? 500 : 300;
+}
 
 function auth(req, res, next) {
   const h = req.headers.authorization || '';
@@ -23,6 +33,7 @@ function auth(req, res, next) {
 }
 
 app.get('/api/health', (_, res) => res.json({ ok: true }));
+
 app.get('/api/auth/me', auth, (req, res) => {
   const u = getOne('SELECT id, email, name, phone, role FROM users WHERE id = ?', [req.user.id]);
   if (!u) return res.status(401).json({ error: 'User not found' });
@@ -35,7 +46,7 @@ app.post('/api/auth/send-code', async (req, res) => {
   const code = String(Math.floor(100000 + Math.random() * 900000));
   codes.set(email, { code, expires: Date.now() + 600000 });
   try {
-    const r = await sendCodeEmail(email, 'CampusCart Code', code);
+    const r = await sendCodeEmail(email, 'Campus Cart Code', code);
     if (r.devMode) return res.json({ success: true, devMode: true, devCode: code });
     res.json({ success: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -58,50 +69,103 @@ app.post('/api/auth/register', async (req, res) => {
   if (!e || !password || password.length < 6) return res.status(400).json({ error: 'Email + 6 char password' });
   if (getOne('SELECT id FROM users WHERE email = ?', [e])) return res.status(400).json({ error: 'Email registered' });
   const hash = await bcrypt.hash(password, 10);
+  const safeRole = (e === ADMIN_EMAIL) ? 'admin' : ((role === 'seller') ? 'seller' : 'customer');
   const id = run('INSERT INTO users (email, password_hash, name, phone, role, created_at) VALUES (?,?,?,?,?,?)',
-    [e, hash, name || 'User', phone || '', role || 'customer', Date.now()]);
-  const user = { id, email: e, name: name || 'User', role: role || 'customer' };
+    [e, hash, name || 'User', phone || '', safeRole, Date.now()]);
+  const user = { id, email: e, name: name || 'User', role: safeRole };
   res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '365d' }), user });
 });
 
 app.post('/api/auth/login', async (req, res) => {
   const e = String(req.body.email || '').trim().toLowerCase();
-  const u = getOne('SELECT * FROM users WHERE email = ?', [e]);
+  let u = getOne('SELECT * FROM users WHERE email = ?', [e]);
   if (!u) return res.status(400).json({ error: 'Invalid login' });
   if (!await bcrypt.compare(String(req.body.password || ''), u.password_hash)) return res.status(400).json({ error: 'Invalid login' });
+
+  if (e === ADMIN_EMAIL && u.role !== 'admin') {
+    run('UPDATE users SET role = ? WHERE id = ?', ['admin', u.id]);
+    u.role = 'admin';
+  }
   const user = { id: u.id, email: u.email, name: u.name, role: u.role };
-  res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '30d' }), user });
+  res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '365d' }), user });
 });
 
 app.get('/api/shops', (req, res) => {
+  const now = Date.now();
   if (req.query.owner) {
     const shops = getAll('SELECT * FROM shops WHERE owner_id = ? ORDER BY id DESC', [req.query.owner]);
     return res.json({ shops });
   }
-  res.json({ shops: getAll("SELECT * FROM shops WHERE status='approved' ORDER BY id DESC") });
+  const shops = getAll("SELECT * FROM shops WHERE status='approved' ORDER BY id DESC")
+    .filter(s => !s.expires_at || Number(s.expires_at) > now);
+  res.json({ shops });
 });
 
 app.get('/api/shops/:id', (req, res) => {
   const shop = getOne('SELECT * FROM shops WHERE id = ?', [req.params.id]);
   if (!shop) return res.status(404).json({ error: 'Not found' });
-  res.json({ shop, products: getAll('SELECT * FROM products WHERE shop_id = ?', [shop.id]) });
+  const products = getAll('SELECT * FROM products WHERE shop_id = ?', [shop.id]);
+  res.json({ shop, products });
 });
 
 app.post('/api/shops', auth, (req, res) => {
-  const { name, category, area, description, phone, delivery_fee, icon } = req.body;
+  const { name, category, area, description, phone, delivery_fee, icon, photo } = req.body;
   if (!name) return res.status(400).json({ error: 'Name required' });
-  const id = run('INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-    [req.user.id, name, category || 'Other', area || 'University of Embu', description || '', phone || '', Number(delivery_fee) || 0, icon || '🏪', 'pending_payment', Date.now()]);
+  const id = run(
+    'INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, photo, status, available, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    [req.user.id, name, category || 'Other', area || 'Embu Town', description || '', phone || '', delivery_fee || 'KSh 50', icon || '🏪', photo || '', 'pending_payment', 1, Date.now()]
+  );
   res.json({ success: true, shop_id: id });
 });
 
+app.put('/api/shops/:id', auth, (req, res) => {
+  const shop = getOne('SELECT * FROM shops WHERE id = ?', [req.params.id]);
+  if (!shop) return res.status(404).json({ error: 'Not found' });
+  if (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your shop' });
+  const { name, category, area, description, phone, delivery_fee } = req.body;
+  run('UPDATE shops SET name=?, category=?, area=?, description=?, phone=?, delivery_fee=? WHERE id=?',
+    [name ?? shop.name, category ?? shop.category, area ?? shop.area, description ?? shop.description, phone ?? shop.phone, delivery_fee ?? shop.delivery_fee, shop.id]);
+  res.json({ success: true });
+});
+
+app.put('/api/shops/:id/availability', auth, (req, res) => {
+  const shop = getOne('SELECT * FROM shops WHERE id = ?', [req.params.id]);
+  if (!shop) return res.status(404).json({ error: 'Shop not found' });
+  if (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your shop' });
+  const val = req.body.available ? 1 : 0;
+  run('UPDATE shops SET available = ?, busy_until = ? WHERE id = ?', [val, val ? null : Date.now() + 10 * 60 * 1000, shop.id]);
+  res.json({ success: true });
+});
+
 app.post('/api/products', auth, (req, res) => {
-  const { shop_id, name, price, description, icon } = req.body;
+  const { shop_id, name, price, description, icon, item_class, photo } = req.body;
   const shop = getOne('SELECT * FROM shops WHERE id = ?', [shop_id]);
-  if (!shop || (shop.owner_id !== req.user.id && req.user.role !== 'admin')) return res.status(403).json({ error: 'Not your shop' });
-  const id = run('INSERT INTO products (shop_id, name, price, description, icon, created_at) VALUES (?,?,?,?,?,?)',
-    [shop_id, name, Number(price), description || '', icon || '📦', Date.now()]);
+  if (!shop || (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL)) return res.status(403).json({ error: 'Not your shop' });
+  const id = run(
+    'INSERT INTO products (shop_id, name, price, description, icon, item_class, photo, created_at) VALUES (?,?,?,?,?,?,?,?)',
+    [shop_id, name, Number(price), description || '', icon || '📦', item_class || 'Others', photo || '', Date.now()]
+  );
   res.json({ success: true, product_id: id });
+});
+
+app.put('/api/products/:id', auth, (req, res) => {
+  const p = getOne('SELECT * FROM products WHERE id = ?', [req.params.id]);
+  if (!p) return res.status(404).json({ error: 'Not found' });
+  const shop = getOne('SELECT * FROM shops WHERE id = ?', [p.shop_id]);
+  if (!shop || (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL)) return res.status(403).json({ error: 'Not allowed' });
+  const { name, price, description, icon, item_class } = req.body;
+  run('UPDATE products SET name=?, price=?, description=?, icon=?, item_class=? WHERE id=?',
+    [name ?? p.name, Number(price ?? p.price), description ?? p.description, icon ?? p.icon, item_class ?? p.item_class, p.id]);
+  res.json({ success: true });
+});
+
+app.delete('/api/products/:id', auth, (req, res) => {
+  const p = getOne('SELECT * FROM products WHERE id = ?', [req.params.id]);
+  if (!p) return res.status(404).json({ error: 'Not found' });
+  const shop = getOne('SELECT * FROM shops WHERE id = ?', [p.shop_id]);
+  if (!shop || (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL)) return res.status(403).json({ error: 'Not allowed' });
+  run('DELETE FROM products WHERE id = ?', [p.id]);
+  res.json({ success: true });
 });
 
 app.post('/api/orders', auth, (req, res) => {
@@ -115,11 +179,16 @@ app.post('/api/orders', auth, (req, res) => {
     subtotal += p.price * qty;
     return { product_id: p.id, name: p.name, price: p.price, qty };
   });
-  const fee = shop.delivery_fee || 0;
-  const total = subtotal + fee;
+  const total = subtotal;
   const commission = Math.round(subtotal * 0.05);
-  const id = run('INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, fee, total, commission, landmark || '', note || '', 'pending', Date.now()]);
+  const id = run(
+    'INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, 0, total, commission, landmark || '', note || '', 'pending', Date.now()]
+  );
+  const availCats = ['Boda Boda Riders','Mama Fua','Plumbers','Nail Tech Services','Taxi Services'];
+  if(availCats.includes(shop.category)){
+    run('UPDATE shops SET busy_until = ? WHERE id = ?', [Date.now() + 10 * 60 * 1000, shop_id]);
+  }
   res.json({ success: true, order_id: id, total, commission });
 });
 
@@ -150,35 +219,40 @@ app.post('/api/messages', auth, (req, res) => {
 });
 
 app.get('/api/payment/config', (_, res) => {
-  const fee = getOne("SELECT value FROM platform_settings WHERE key='seller_join_fee'").value;
   const till = getOne("SELECT value FROM platform_settings WHERE key='mpesa_till'").value;
-  res.json({ seller_join_fee: Number(fee), mpesa_till: till });
+  res.json({ mpesa_till: till });
 });
 
 app.post('/api/payment/seller/initiate', auth, (req, res) => {
-  const fee = Number(getOne("SELECT value FROM platform_settings WHERE key='seller_join_fee'").value);
+  const shopId = req.body.shop_id || 0;
+  const shop = shopId ? getOne('SELECT * FROM shops WHERE id = ?', [shopId]) : null;
+  const fee = sellerFeeFor(shop ? shop.category : '');
   const till = getOne("SELECT value FROM platform_settings WHERE key='mpesa_till'").value;
   const ref = 'CC_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
   run('INSERT INTO seller_payments (shop_id, seller_email, amount, reference, status, created_at) VALUES (?,?,?,?,?,?)',
-    [req.body.shop_id || 0, req.user.email, fee, ref, 'pending', Date.now()]);
+    [shopId, req.user.email, fee, ref, 'pending', Date.now()]);
   res.json({ success: true, reference: ref, fee, till });
 });
 
 app.get('/api/admin/payments', auth, (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   res.json({ payments: getAll('SELECT * FROM seller_payments ORDER BY id DESC') });
 });
 
 app.post('/api/admin/payment/confirm/:reference', auth, (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   const p = getOne('SELECT * FROM seller_payments WHERE reference = ?', [req.params.reference]);
   if (!p) return res.status(404).json({ error: 'Not found' });
-  run('UPDATE seller_payments SET status=?, confirmed_at=? WHERE id=?', ['paid', Date.now(), p.id]);
-  if (p.shop_id) run("UPDATE shops SET status='approved' WHERE id=?", [p.shop_id]);
+  const now = Date.now();
+  const expires = now + 30 * 86400000;
+  run('UPDATE seller_payments SET status=?, confirmed_at=? WHERE id=?', ['paid', now, p.id]);
+  if (p.shop_id) run("UPDATE shops SET status='approved', expires_at=? WHERE id=?", [expires, p.shop_id]);
   res.json({ success: true });
 });
 
 initDb().then(() => {
   const PORT = process.env.PORT || 4000;
   app.listen(PORT, () => console.log('CampusCart running at http://localhost:' + PORT));
+}).catch(err => {
+  console.error('DB init failed:', err);
 });
