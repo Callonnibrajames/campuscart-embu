@@ -241,6 +241,18 @@ app.get('/api/admin/payments', auth, async (req, res) => {
   res.json({ payments: await getAll('SELECT * FROM seller_payments ORDER BY id DESC') });
 });
 
+app.get('/api/admin/users', auth, async (req, res) => {
+  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
+  const users = await getAll('SELECT id,name,email,phone,role,created_at FROM users ORDER BY id DESC LIMIT 100');
+  const shops = await getAll("SELECT id,name,owner_id,status FROM shops WHERE status!='approved' ORDER BY id DESC");
+  res.json({ users, shops });
+});
+
+app.post('/api/admin/shop/:id/approve', auth, async (req, res) => {
+  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
+  await run("UPDATE shops SET status='approved', expires_at=$1 WHERE id=$2", [Date.now() + 30*86400000, req.params.id]);
+  res.json({ success: true });
+});
 app.post('/api/admin/payment/confirm/:reference', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   const p = await getOne('SELECT * FROM seller_payments WHERE reference = $1', [req.params.reference]);

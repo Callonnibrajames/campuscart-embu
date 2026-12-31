@@ -852,8 +852,11 @@ async function openAdmin(){
   if(!user){ openAuth(); return; }
   if(user.email !== ADMIN_EMAIL){ alert('Admin access is restricted to Calvin only.'); return; }
   try{
-    const d = await api('/api/admin/payments');
-    const stats = d.stats || {};
+    const [d, stats, u] = await Promise.all([
+  api('/api/admin/payments'),
+  api('/api/admin/stats'),
+  api('/api/admin/users')
+]);
     showModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 style="margin:0">Admin Dashboard</h2>
@@ -865,10 +868,18 @@ async function openAdmin(){
         Sellers: ${stats.totalSellers} · Customers: ${stats.totalCustomers}<br>
         Shops: ${stats.totalShops} · Orders: ${stats.totalOrders}
       </div>
+<h3 style="margin:12px 0 6px">Pending Shops</h3>
+${(u.shops||[]).map(s=>`<div class="list-item"><div><b>${esc(s.name)}</b><div class="muted">${esc(s.status)}</div></div><button class="btn btn-sm" onclick="approveShop(${s.id})">Approve</button></div>`).join('') || '<p class="muted">No pending shops.</p>'}
+<h3 style="margin:12px 0 6px">Joined Users</h3>
+${(u.users||[]).map(x=>`<div class="list-item"><div><b>${esc(x.name||'-')}</b><div class="muted">${esc(x.email)} · ${esc(x.role)} · ${esc(x.phone||'')}</div></div></div>`).join('')}
       <h3 style="margin:12px 0 6px">Seller Payments (Approve Manually)</h3>
       ${(d.payments||[]).map(p=>`<div class="list-item"><div><b>${esc(p.seller_email)}</b><div class="muted">Shop ID: ${p.shop_id} · ${money(p.amount)}</div><div class="muted">Ref: ${esc(p.reference)}</div></div><div style="text-align:right"><div class="muted">${esc(p.status)}</div>${p.status==='pending'?`<button class="btn btn-sm" onclick="confirmPayment('${esc(p.reference)}')">Confirm Paid</button>`:''}</div></div>`).join('') || '<p class="muted">No payments yet.</p>'}
       <button class="btn btn-outline" style="margin-top:12px" onclick="closeModal()">⬅ Back to Dashboard</button>`);
   }catch(e){ alert(e.message); }
+}
+async function approveShop(id){
+  if(!confirm('Approve this shop for 30 days?')) return;
+  try{ await api('/api/admin/shop/'+id+'/approve',{method:'POST'}); openAdmin(); loadShops(); }catch(e){ alert(e.message); }
 }
 
 async function confirmPayment(ref){
