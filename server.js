@@ -155,6 +155,7 @@ app.get('/api/shops/:id', async (req, res) => {
 app.post('/api/shops', auth, async (req, res) => {
   const { name, category, area, description, phone, icon, photo, till_number, pochi_number, paybill } = req.body;
   if (!name) return res.status(400).json({ error: 'Name required' });
+  if (!photo) return res.status(400).json({ error: 'Passport / Profile photo required' });
   const id = await run(
     'INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, photo, till_number, pochi_number, paybill, status, available, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id',
     [req.user.id, name, category || 'Other', area || 'Embu Town', description || '', phone || '', '', icon || '🏪', photo || '', till_number || '', pochi_number || '', paybill || '', 'pending_payment', 1, Date.now()]
@@ -298,6 +299,11 @@ app.get('/api/admin/stats', auth, async (req, res) => {
   });
 });
 
+app.get('/api/admin/shops', auth, async (req, res) => {
+  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
+  res.json({ shops: await getAll('SELECT * FROM shops ORDER BY id DESC') });
+});
+
 app.get('/api/admin/payments', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   res.json({ payments: await getAll('SELECT * FROM seller_payments ORDER BY id DESC') });
@@ -319,7 +325,7 @@ app.post('/api/admin/payment/confirm/:reference', auth, async (req, res) => {
 app.post('/api/adverts', auth, async (req, res) => {
   const { name, text, group_name, area, package_name, days, amount, image, images, reference } = req.body;
   if (!name || !text) return res.status(400).json({ error: 'Enter business name and advert text' });
-  const imgs = Array.isArray(images) ? images.slice(0, 3) : (image ? [image] : []);
+  const imgs = Array.isArray(images) ? images : (image ? [image] : []);
   const id = await run(
     'INSERT INTO adverts (user_email, name, text, group_name, area, package_name, days, amount, image, images, reference, status, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id',
     [req.user.email, name, text, group_name || 'Others', area || 'Embu Town', package_name || '5 Days', Number(days) || 5, Number(amount) || 399, imgs[0] || '', JSON.stringify(imgs), reference || '', 'pending', Date.now()]
@@ -332,7 +338,7 @@ app.put('/api/adverts/:id/images', auth, async (req, res) => {
   if (!ad) return res.status(404).json({ error: 'Advert not found' });
   if (ad.user_email !== req.user.email && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your advert' });
   if (ad.status !== 'approved') return res.status(400).json({ error: 'Advert must be paid & approved first' });
-  const imgs = Array.isArray(req.body.images) ? req.body.images.slice(0, 3) : [];
+  const imgs = Array.isArray(req.body.images) ? req.body.images : [];
   await run('UPDATE adverts SET image = $1, images = $2 WHERE id = $3', [imgs[0] || '', JSON.stringify(imgs), ad.id]);
   res.json({ success: true });
 });

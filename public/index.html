@@ -247,6 +247,7 @@ let allProducts = [];
 let allShops = [];
 let pendingAdImages = [];
 let lastAdvertSeen = localStorage.getItem('cc_last_advert') || '';
+let productDraft = {};
 
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function money(n){ return 'KSh ' + Number(n||0).toLocaleString('en-KE'); }
@@ -849,7 +850,7 @@ async function openUpdates(){
                 <h3>${esc(a.title)}</h3>
                 <div class="muted">📍 ${esc(a.area)}</div>
                 <p style="margin:8px 0">${esc(a.text)}</p>
-                ${isMine ? `<button class="btn btn-outline btn-sm" onclick="manageAdImages(${a.id}, ${JSON.stringify(imgs).replace(/"/g, '&quot;')})">Manage Pictures (max 3)</button>` : ''}
+                ${isMine ? `<button class="btn btn-outline btn-sm" onclick="manageAdImages(${a.id}, ${JSON.stringify(imgs).replace(/"/g, '&quot;')})">Manage Pictures</button>` : ''}
               </div>
             </div>`;
         }).join('')}
@@ -874,7 +875,8 @@ function openPostAd(){
       <option>Utensils</option><option>Others</option>
     </select>
     <label>Business / Hotel Name</label><input id="adName" value="${esc(user.name||'')}">
-    <label>Advert Text</label><textarea id="adText" rows="3"></textarea>
+    <label>Advert Description (describe your picture / business — no limit)</label>
+    <textarea id="adText" rows="5" placeholder="Describe your image / business in detail..."></textarea>
     <label>Ad Package</label>
     <select id="adPackage">
       <option value="399|5|5 Days">5 Days — KES 399</option>
@@ -882,27 +884,35 @@ function openPostAd(){
       <option value="1999|30|30 Days / Monthly">30 Days / Monthly — KES 1,999</option>
     </select>
     <label>Location Area</label><select id="adArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
-    <label>Advert Pictures (up to 3, pictures only)</label>
+    <label>Advert Pictures (add as many as you like)</label>
     <input type="file" id="adImgFiles" accept="image/*" multiple onchange="previewAdImages(event)">
     <div id="adPreview"></div>
-    <div class="notice">After submitting, Admin approves payment manually and your advert goes live. After approval you can add/remove up to 3 pictures.</div>
+    <button class="btn btn-outline btn-sm" type="button" onclick="addMoreAdImages()">+ Add More Pictures</button>
+    <div id="adMoreWrap"></div>
+    <div class="notice">After submitting, Admin approves payment manually and your advert goes live.</div>
     <button class="btn" onclick="submitAdvert()">Submit Advert</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back to Updates</button>`);
 }
 
+function addMoreAdImages(){
+  const wrap = document.getElementById('adMoreWrap');
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*';
+  inp.multiple = true;
+  inp.onchange = (ev) => previewAdImages(ev);
+  wrap.appendChild(inp);
+  inp.click();
+}
+
 function previewAdImages(ev){
-  pendingAdImages = [];
-  const files = Array.from(ev.target.files).slice(0,3);
+  const files = Array.from(ev.target.files || []);
   if(!files.length) return;
-  let done = 0;
   files.forEach(file => {
     const r = new FileReader();
     r.onload = e => {
       pendingAdImages.push(e.target.result);
-      done++;
-      if(done === files.length){
-        document.getElementById('adPreview').innerHTML = pendingAdImages.map(im => `<img src="${im}" style="width:90px;height:70px;object-fit:cover;border-radius:8px;margin:4px">`).join('');
-      }
+      document.getElementById('adPreview').innerHTML = pendingAdImages.map(im => `<img src="${im}" style="width:90px;height:70px;object-fit:cover;border-radius:8px;margin:4px">`).join('');
     };
     r.readAsDataURL(file);
   });
@@ -937,7 +947,7 @@ async function manageAdImages(advertId, currentImages){
     <div id="adImgsList">
       ${imgs.map((im,i)=>`<div class="list-item"><img src="${esc(im)}" style="width:70px;height:50px;object-fit:cover;border-radius:6px"><button class="btn btn-outline btn-sm" onclick="removeAdImage(${advertId},${i})">Remove</button></div>`).join('')}
     </div>
-    <label>Add picture (max 3)</label>
+    <label>Add picture</label>
     <input type="file" id="addAdImg" accept="image/*" onchange="addAdPicture(${advertId})">
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
 }
@@ -954,7 +964,6 @@ async function addAdPicture(advertId){
     const d = await api('/api/adverts');
     const ad = (d.adverts||[]).find(a => a.id === advertId);
     let imgs = ad && ad.images ? JSON.parse(ad.images) : [];
-    if(imgs.length >= 3){ alert('Maximum 3 pictures reached'); return; }
     imgs.push(dataUrl);
     await api('/api/adverts/' + advertId + '/images', { method:'PUT', body: JSON.stringify({ images: imgs }) });
     alert('Picture added');
@@ -989,6 +998,8 @@ function openDashboard(){
     <label>Description</label><input id="sDesc" placeholder="What you offer">
     <label>Phone (for WhatsApp orders)</label><input id="sPhone" placeholder="07XXXXXXXX">
     <label>Till / Pochi la Biashara / Paybill (for payouts)</label><input id="sTill" placeholder="e.g. Till 123456 / Pochi 07XXXXXXXX">
+    <label>Your Passport / Profile Photo (REQUIRED for Admin verification)</label>
+    <input type="file" id="sPassport" accept="image/*" required>
     <button class="btn" onclick="createShop()">Save Shop & Pay</button>
     <button class="btn btn-outline" onclick="openMyShop()">My Shop, Availability & Products</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back to Dashboard</button>`);
@@ -997,6 +1008,13 @@ function openDashboard(){
 async function createShop(){
   try{
     const tillNumber = document.getElementById('sTill').value.trim();
+    const passportFile = document.getElementById('sPassport').files[0];
+    if(!passportFile){ alert('Please upload your passport / profile photo before saving.'); return; }
+    const passport = await new Promise(resolve => {
+      const r = new FileReader();
+      r.onload = e => resolve(e.target.result);
+      r.readAsDataURL(passportFile);
+    });
     const s = await api('/api/shops', { method:'POST', body: JSON.stringify({
       name: document.getElementById('sName').value,
       category: document.getElementById('sCat').value,
@@ -1006,6 +1024,7 @@ async function createShop(){
       delivery_fee: '',
       till_number: tillNumber,
       pochi_number: tillNumber,
+      photo: passport,
       icon: '🏪'
     })});
     const p = await api('/api/payment/seller/initiate', { method:'POST', body: JSON.stringify({ shop_id: s.shop_id }) });
@@ -1013,12 +1032,14 @@ async function createShop(){
       <h2>Activate Your Shop — ${money(p.fee)}</h2>
       <div class="notice">Pay <b>${money(p.fee)}</b> to M-Pesa Till <b>${esc(p.till||'SET_YOUR_TILL')}</b>.</div>
       <p><b>Reference:</b> ${esc(p.reference)}</p>
-      <p class="muted">After payment is confirmed, your shop goes live for 30 days. You will be notified before expiry.</p>
+      <p class="muted">After payment is confirmed, your shop goes live for 30 days.</p>
       <button class="btn-wa" onclick="window.open('${whatsappLink(CARE_PHONE, 'Seller payment reference ' + p.reference)}','_blank')">📲 Send Proof on WhatsApp</button>
       <button class="btn" onclick="closeModal(); loadShops(); loadProducts();">Got it</button>
       <button class="btn btn-outline" onclick="openDashboard()">⬅ Back</button>`);
   }catch(e){ alert(e.message); }
 }
+
+function rememberProductField(key, val){ productDraft[key] = val; }
 
 async function openMyShop(){
   if(!user){ openAuth(); return; }
@@ -1052,11 +1073,11 @@ async function openMyShop(){
       <h3 style="margin:12px 0 6px">Your Products (Add / Remove)</h3>
       ${(p.products||[]).map(pr=>`<div class="list-item"><div><b>${esc(pr.icon||'📦')} ${esc(pr.name)}</b> <span class="tag">${esc(pr.item_class||'')}</span><div class="muted">${money(pr.price)}</div></div><button class="btn btn-outline btn-sm" onclick="deleteProduct(${pr.id})">Remove</button></div>`).join('') || '<p class="muted">No products yet.</p>'}
       <h3 style="margin:12px 0 6px">Add Product</h3>
-      <label>Name</label><input id="pName" placeholder="e.g. Chapati">
-      <label>Price (KSh)</label><input id="pPrice" type="number" placeholder="50">
-      <label>Description</label><input id="pDesc" placeholder="Optional">
-      <label>Icon</label><input id="pIcon" value="📦">
-      <label>Product Picture</label><input type="file" id="pPhoto" accept="image/*">
+      <label>Name</label><input id="pName" placeholder="e.g. Chapati" oninput="rememberProductField('name', this.value)">
+      <label>Price (KSh)</label><input id="pPrice" type="number" placeholder="50" oninput="rememberProductField('price', this.value)">
+      <label>Description</label><input id="pDesc" placeholder="Optional" oninput="rememberProductField('desc', this.value)">
+      <label>Icon</label><input id="pIcon" value="📦" oninput="rememberProductField('icon', this.value)">
+      <label>Product Picture</label><input type="file" id="pPhoto" accept="image/*" onchange="rememberProductField('photoChosen', '1')">
       <label>Classification</label><select id="pClass" onchange="toggleCustomClass()">${ITEM_CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>
       <input id="pCustomClass" placeholder="Write your own category" style="display:none;margin-top:-6px">
       <button class="btn" onclick="addProduct(${shop.id})">Add Product</button>
@@ -1074,8 +1095,8 @@ async function toggleAvailability(shopId, val){
 }
 
 async function addProduct(shopId){
-  const name = document.getElementById('pName').value.trim();
-  const price = Number(document.getElementById('pPrice').value);
+  const name = (document.getElementById('pName').value || productDraft.name || '').trim();
+  const price = Number(document.getElementById('pPrice').value || productDraft.price || 0);
   if(!name || !price){ alert('Enter name and price'); return; }
   let itemClass = document.getElementById('pClass').value;
   if(itemClass === 'Others'){
@@ -1093,7 +1114,8 @@ async function addProduct(shopId){
     });
   }
   try{
-    await api('/api/products', { method:'POST', body: JSON.stringify({ shop_id: shopId, name, price, description: document.getElementById('pDesc').value, icon: document.getElementById('pIcon').value, item_class: itemClass, photo }) });
+    await api('/api/products', { method:'POST', body: JSON.stringify({ shop_id: shopId, name, price, description: (document.getElementById('pDesc').value || productDraft.desc || ''), icon: (document.getElementById('pIcon').value || productDraft.icon || '📦'), item_class: itemClass, photo }) });
+    productDraft = {};
     alert('Product added and visible immediately!');
     openMyShop();
     loadProducts();
@@ -1113,6 +1135,7 @@ async function openAdmin(){
     const stats = await api('/api/admin/stats');
     const d = await api('/api/admin/payments');
     const adRes = await api('/api/admin/adverts');
+    const sres = await api('/api/admin/shops');
     showModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 style="margin:0">Admin Dashboard</h2>
@@ -1126,6 +1149,16 @@ async function openAdmin(){
         Shops: ${stats.totalShops ?? 0} · Orders: ${stats.totalOrders ?? 0}<br>
         <b>Commission Collected:</b> ${money(stats.totalCommission ?? 0)}
       </div>
+
+      <h3 style="margin:12px 0 6px">Registered Sellers / Providers (with Passport)</h3>
+      ${(sres.shops||[]).map(sh=>`
+        <div class="list-item">
+          <div style="display:flex;gap:10px;align-items:center">
+            ${sh.photo ? `<img src="${esc(sh.photo)}" style="width:52px;height:52px;border-radius:8px;object-fit:cover">` : `<div style="width:52px;height:52px;border-radius:8px;background:#e4ece4;display:flex;align-items:center;justify-content:center">👤</div>`}
+            <div><b>${esc(sh.name)}</b><div class="muted">${esc(sh.category)} · ${esc(sh.area)}</div><div class="muted">📞 ${esc(sh.phone||'-')}</div></div>
+          </div>
+          <div class="muted">${esc(sh.status)}</div>
+        </div>`).join('') || '<p class="muted">No sellers yet.</p>'}
 
       <h3 style="margin:12px 0 6px">Seller Payments (Approve Manually)</h3>
       ${(d.payments||[]).map(p=>`
