@@ -50,7 +50,7 @@ function auth(req, res, next) {
 app.get('/api/health', (_, res) => res.json({ ok: true }));
 
 app.get('/api/auth/me', auth, async (req, res) => {
-  const u = await getOne('SELECT id, email, name, phone, role FROM users WHERE id = $1', [req.user.id]);
+  const u = await getOne('SELECT id, email, name, phone, role, picture FROM users WHERE id = $1', [req.user.id]);
   if (!u) return res.status(401).json({ error: 'User not found' });
   res.json({ user: u });
 });
@@ -113,9 +113,10 @@ app.post('/api/auth/register', async (req, res) => {
 
   const hash = await bcrypt.hash(password, 10);
   const safeRole = (e === ADMIN_EMAIL) ? 'admin' : ((role === 'seller') ? 'seller' : 'customer');
+  const pic = (safeRole === 'seller') ? (picture || '') : '';
   const id = await run(
     'INSERT INTO users (email, password_hash, name, phone, role, picture, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
-    [e, hash, name || 'User', phone || '', safeRole, picture || '', Date.now()]
+    [e, hash, name || 'User', phone || '', safeRole, pic, Date.now()]
   );
   const user = { id, email: e, name: name || 'User', role: safeRole };
   res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '365d' }), user });
