@@ -650,12 +650,24 @@ function showRegister(){
       <button class="eye-btn" type="button" onclick="togglePass('aPass', this)">👁️</button>
       <label>Full Name</label><input id="aName">
       <label>Phone (for WhatsApp)</label><input id="aPhone" placeholder="07XXXXXXXX">
-      <label>Your Picture (for Admin records)</label>
-      <input type="file" id="aPic" accept="image/*">
       <label>Location</label><select id="aArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
-      <label>Account Type</label><select id="aRole"><option value="customer">Student / Customer</option><option value="seller">Service Provider / Seller</option></select>
+      <label>Account Type</label>
+      <select id="aRole" onchange="togglePictureField()">
+        <option value="customer">Student / Customer</option>
+        <option value="seller">Service Provider / Seller</option>
+      </select>
+      <div id="picWrap" style="display:none">
+        <label>Your Picture (for sellers / service providers only)</label>
+        <input type="file" id="aPic" accept="image/*">
+      </div>
       <button class="btn" onclick="finishAuth('register')">Create Account</button>
     </div>`;
+}
+
+function togglePictureField(){
+  const role = document.getElementById('aRole').value;
+  const wrap = document.getElementById('picWrap');
+  if(wrap) wrap.style.display = (role === 'seller') ? 'block' : 'none';
 }
 
 async function doSignIn(){
@@ -689,22 +701,27 @@ async function verifyCodeStep(){
     await api('/api/auth/verify-code', { method:'POST', body: JSON.stringify({ email: verifiedEmail, code }) });
     msg.className='notice success'; msg.textContent='Verified! Complete details below.';
     document.getElementById('afterVerify').style.display='block';
+    togglePictureField();
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
 
 async function finishAuth(mode){
   const msg = document.getElementById('authMsg');
   try{
+    const role = document.getElementById('aRole').value;
     let picture = '';
-    const picFile = document.getElementById('aPic').files[0];
-    if(picFile){
-      picture = await new Promise(resolve => {
-        const r = new FileReader();
-        r.onload = e => resolve(e.target.result);
-        r.readAsDataURL(picFile);
-      });
+    if(role === 'seller'){
+      const picInput = document.getElementById('aPic');
+      const picFile = picInput ? picInput.files[0] : null;
+      if(picFile){
+        picture = await new Promise(resolve => {
+          const r = new FileReader();
+          r.onload = e => resolve(e.target.result);
+          r.readAsDataURL(picFile);
+        });
+      }
     }
-    const body = { email: verifiedEmail, password: document.getElementById('aPass').value, name: document.getElementById('aName').value, phone: document.getElementById('aPhone').value, role: document.getElementById('aRole').value, picture };
+    const body = { email: verifiedEmail, password: document.getElementById('aPass').value, name: document.getElementById('aName').value, phone: document.getElementById('aPhone').value, role, picture };
     const d = await api('/api/auth/' + mode, { method:'POST', body: JSON.stringify(body) });
     token=d.token; user=d.user; localStorage.setItem('cc_token', token); localStorage.setItem('cc_user', JSON.stringify(user));
     closeModal(); updateAuthUI(); alert('Welcome ' + (user.name||user.email) + '!');
