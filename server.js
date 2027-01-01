@@ -8,19 +8,50 @@ const { initDb, run, getOne, getAll } = require('./db');
 const { sendCodeEmail } = require('./utils/email');
 
 const app = express();
-app.use(express.json({ limit: '15mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const codes = new Map();
 const ADMIN_EMAIL = 'calvinayisi5@gmail.com';
 
+// Categories the seller/service provider can choose
 const PROVIDER_CATS = [
-  'Order Chapati Mapema','Order Sukuma Mapema (Sukuma Delivery)','Boda Boda Riders',
-  'Bike Ride Services','Taxi Services','Mama Fua','Plumbers','Nail Tech Services',
-  'Fundi wa Simu','Tailor Services','Gym Services','Salon Services','Laundry Services',
-  'Printing Services','Gas Refilling','Photographing','Loan Services','Food & Hotels'
+  'Order Chapati Mapema',
+  'Order Sukuma Mapema (Sukuma Delivery)',
+  'Boda Boda Riders',
+  'Bike Ride Services',
+  'Taxi Services',
+  'Mama Fua',
+  'Nail Tech Services',
+  'Fundi wa Simu',
+  'Tailor Services',
+  'Gym Services',
+  'Salon Services',
+  'Barber Services',
+  'Laundry Services',
+  'Printing Services',
+  'Gas Refilling',
+  'Photographing',
+  'Food & Hotels',
+  'Full Chicken'
 ];
+const PRODUCT_CATS = [
+  'Drinks',
+  'Electronics',
+  'Ladies Fashion Designs',
+  'Men Fashion Designs',
+  'Perfumes',
+  'Cereals',
+  'Whole Sale Nyanya',
+  'Mayai Tray',
+  'Vendors',
+  'Cosmetics',
+  'Second-hand Items',
+  'Electronics Shops',
+  'Perfume Refillers'
+];
+
 function sellerFeeFor(category){
   return PROVIDER_CATS.includes(category) ? 299 : 499;
 }
@@ -110,7 +141,6 @@ app.post('/api/auth/register', async (req, res) => {
   if (!e || !password || password.length < 6) return res.status(400).json({ error: 'Email + 6 char password' });
   const existing = await getOne('SELECT id FROM users WHERE email = $1', [e]);
   if (existing) return res.status(400).json({ error: 'Email registered' });
-
   const hash = await bcrypt.hash(password, 10);
   const safeRole = (e === ADMIN_EMAIL) ? 'admin' : ((role === 'seller') ? 'seller' : 'customer');
   const pic = (safeRole === 'seller') ? (picture || '') : '';
@@ -127,7 +157,6 @@ app.post('/api/auth/login', async (req, res) => {
   const u = await getOne('SELECT * FROM users WHERE email = $1', [e]);
   if (!u) return res.status(400).json({ error: 'Invalid login' });
   if (!await bcrypt.compare(String(req.body.password || ''), u.password_hash)) return res.status(400).json({ error: 'Invalid login' });
-
   if (e === ADMIN_EMAIL && u.role !== 'admin') {
     await run('UPDATE users SET role = $1 WHERE id = $2', ['admin', u.id]);
     u.role = 'admin';
