@@ -15,13 +15,30 @@ app.use(express.static(path.join(__dirname, 'public')));
 const codes = new Map();
 const ADMIN_EMAIL = 'calvinayisi5@gmail.com';
 
-const PRODUCT_SELLER_CATS = [
-  'Product Sellers','Whole Sale Nyanya','Cereals','Mayai Tray','Drinks',
-  'Second-hand Items','Electronics Shops','Vendors','Gas Refilling',
-  'Men Fashion Designs','Ladies Fashion Designs','Cosmetics','Perfume Refillers'
+// Provider categories (KES 299) vs Product sellers (KES 499)
+const PROVIDER_CATS = [
+  'Order Chapati Mapema','Order Sukuma Mapema (Sukuma Delivery)','Boda Boda Riders',
+  'Bike Ride Services','Taxi Services','Mama Fua','Plumbers','Nail Tech Services',
+  'Fundi wa Simu','Tailor Services','Gym Services','Salon Services','Laundry Services',
+  'Printing Services','Gas Refilling','Photographing','Loan Services','Food & Hotels'
 ];
 function sellerFeeFor(category){
-  return PRODUCT_SELLER_CATS.includes(category) ? 500 : 300;
+  return PROVIDER_CATS.includes(category) ? 299 : 499;
+}
+
+// Commission table (added on top of product price)
+function commissionFor(amount){
+  const n = Number(amount || 0);
+  if (n >= 2000) return Math.round(n * 0.05);
+  if (n >= 1000) return 50;
+  if (n >= 800) return 40;
+  if (n >= 500) return 35;
+  if (n >= 350) return 20;
+  if (n >= 150) return 15;
+  if (n >= 100) return 12;
+  if (n >= 50) return 10;
+  if (n >= 10) return 5;
+  return 0;
 }
 
 function auth(req, res, next) {
@@ -44,7 +61,7 @@ app.post('/api/auth/send-code', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   if (!email.includes('@')) return res.status(400).json({ error: 'Invalid email' });
   const code = String(Math.floor(100000 + Math.random() * 900000));
-  codes.set(email, { code, expires: Date.now() + 600000 });
+  codes.set(email, { code, expires: Date.now() + 600000, purpose: req.body.purpose || 'register' });
   try {
     const r = await sendCodeEmail(email, 'Campus Cart Code', code);
     if (r.devMode) return res.json({ success: true, devMode: true, devCode: code });
@@ -63,8 +80,35 @@ app.post('/api/auth/verify-code', (req, res) => {
   res.json({ success: true });
 });
 
+// Forgot password — send reset code
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const u = await getOne('SELECT id FROM users WHERE email = $1', [email]);
+  if (!u) return res.status(400).json({ error: 'Email not found' });
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  codes.set(email, { code, expires: Date.now() + 600000, purpose: 'reset' });
+  try {
+    await sendCodeEmail(email, 'Campus Cart Password Reset', code);
+    res.json({ success: true, message: 'Reset code sent to email' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const code = String(req.body.code || '').trim();
+  const newPassword = String(req.body.newPassword || '');
+  if (newPassword.length < 6) return res.status(400).json({ error: 'Password must be 6+ chars' });
+  const rec = codes.get(email);
+  if (!rec || rec.code !== code) return res.status(400).json({ error: 'Invalid code' });
+  if (Date.now() > rec.expires) { codes.delete(email); return res.status(400).json({ error: 'Expired' }); }
+  const hash = await bcrypt.hash(newPassword, 10);
+  await run('UPDATE users SET password_hash = $1 WHERE email = $2', [hash, email]);
+  codes.delete(email);
+  res.json({ success: true, message: 'Password reset successful' });
+});
+
 app.post('/api/auth/register', async (req, res) => {
-  const { email, password, name, phone, role } = req.body;
+  const { email, password, name, phone, role, picture } = req.body;
   const e = String(email || '').trim().toLowerCase();
   if (!e || !password || password.length < 6) return res.status(400).json({ error: 'Email + 6 char password' });
   const existing = await getOne('SELECT id FROM users WHERE email = $1', [e]);
@@ -73,8 +117,8 @@ app.post('/api/auth/register', async (req, res) => {
   const hash = await bcrypt.hash(password, 10);
   const safeRole = (e === ADMIN_EMAIL) ? 'admin' : ((role === 'seller') ? 'seller' : 'customer');
   const id = await run(
-    'INSERT INTO users (email, password_hash, name, phone, role, created_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
-    [e, hash, name || 'User', phone || '', safeRole, Date.now()]
+    'INSERT INTO users (email, password_hash, name, phone, role, picture, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+    [e, hash, name || 'User', phone || '', safeRole, picture || '', Date.now()]
   );
   const user = { id, email: e, name: name || 'User', role: safeRole };
   res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '365d' }), user });
@@ -112,12 +156,11 @@ app.get('/api/shops/:id', async (req, res) => {
 });
 
 app.post('/api/shops', auth, async (req, res) => {
-  const { name, category, area, description, phone, delivery_fee, icon, photo } = req.body;
+  const { name, category, area, description, phone, delivery_fee, icon, photo, till_number, pochi_number, paybill } = req.body;
   if (!name) return res.status(400).json({ error: 'Name required' });
-  const fee = delivery_fee !== undefined && delivery_fee !== null ? String(delivery_fee).trim() : '';
   const id = await run(
-    'INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, photo, status, available, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
-    [req.user.id, name, category || 'Other', area || 'Embu Town', description || '', phone || '', fee, icon || '🏪', photo || '', 'pending_payment', 1, Date.now()]
+    'INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, photo, till_number, pochi_number, paybill, status, available, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id',
+    [req.user.id, name, category || 'Other', area || 'Embu Town', description || '', phone || '', '', icon || '🏪', photo || '', till_number || '', pochi_number || '', paybill || '', 'pending_payment', 1, Date.now()]
   );
   res.json({ success: true, shop_id: id });
 });
@@ -152,8 +195,22 @@ app.delete('/api/products/:id', auth, async (req, res) => {
   res.json({ success: true });
 });
 
+// PUBLIC PRODUCTS LIST — for grid under search bar (price + name only)
+app.get('/api/products', async (req, res) => {
+  const now = Date.now();
+  const products = await getAll(`
+    SELECT p.id, p.name, p.price, p.description, p.icon, p.item_class, p.photo,
+           s.name AS shop_name, s.area, s.category AS shop_category, s.expires_at
+    FROM products p JOIN shops s ON s.id = p.shop_id
+    WHERE s.status='approved'
+    ORDER BY p.id DESC
+  `);
+  res.json({ products: products.filter(p => !p.expires_at || Number(p.expires_at) > now) });
+});
+
+// ORDERS — commission added on top automatically, customer sees only total
 app.post('/api/orders', auth, async (req, res) => {
-  const { shop_id, items, landmark, note } = req.body;
+  const { shop_id, items, landmark, note, payment_type } = req.body;
   const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
   if (!shop) return res.status(404).json({ error: 'Shop not found' });
   let subtotal = 0;
@@ -161,20 +218,26 @@ app.post('/api/orders', auth, async (req, res) => {
   for (const it of items) {
     const p = await getOne('SELECT * FROM products WHERE id = $1 AND shop_id = $2', [it.product_id, shop_id]);
     const qty = Math.max(1, Number(it.qty) || 1);
+    const unitWithCommission = p.price + commissionFor(p.price);
     subtotal += p.price * qty;
-    cleanItems.push({ product_id: p.id, name: p.name, price: p.price, qty });
+    cleanItems.push({ product_id: p.id, name: p.name, price: p.price, qty, unit_paid: unitWithCommission });
   }
-  const total = subtotal;
-  const commission = Math.round(subtotal * 0.05);
+  let commissionTotal = 0;
+  for (const ci of cleanItems) {
+    const base = ci.price * ci.qty;
+    commissionTotal += commissionFor(ci.price) * ci.qty;
+  }
+  const delivery = 0; // free first month
+  const total = subtotal + commissionTotal + delivery;
   const id = await run(
-    'INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id',
-    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, 0, total, commission, landmark || '', note || '', 'pending', Date.now()]
+    'INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, payment_type, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
+    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, delivery, total, commissionTotal, landmark || '', note || '', 'pending', payment_type || 'cod', Date.now()]
   );
-  const availCats = ['Boda Boda Riders','Mama Fua','Plumbers','Nail Tech Services','Taxi Services','Bike Ride Services'];
+  const availCats = PROVIDER_CATS;
   if(availCats.includes(shop.category)){
     await run('UPDATE shops SET busy_until = $1 WHERE id = $2', [Date.now() + 10 * 60 * 1000, shop_id]);
   }
-  res.json({ success: true, order_id: id, total, commission });
+  res.json({ success: true, order_id: id, total, commission: commissionTotal });
 });
 
 app.get('/api/orders/my', auth, async (req, res) => {
@@ -198,6 +261,12 @@ app.get('/api/messages/:shopId', async (req, res) =>
 
 app.post('/api/messages', auth, async (req, res) => {
   const { shop_id, text, from_role } = req.body;
+  const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
+  if (!shop) return res.status(404).json({ error: 'Shop not found' });
+  // Customers can only chat with Service Providers, not Product Sellers
+  if (from_role === 'customer' && !PROVIDER_CATS.includes(shop.category)) {
+    return res.status(403).json({ error: 'Chat is only available for service providers' });
+  }
   const id = await run('INSERT INTO messages (shop_id, sender_name, from_role, text, created_at) VALUES ($1,$2,$3,$4,$5) RETURNING id',
     [shop_id, req.user.name || req.user.email, from_role || 'customer', text, Date.now()]);
   res.json({ success: true, message_id: id });
@@ -227,12 +296,14 @@ app.get('/api/admin/stats', auth, async (req, res) => {
   const totalCustomers = (await getOne("SELECT COUNT(*) c FROM users WHERE role='customer'")).c;
   const totalShops = (await getOne('SELECT COUNT(*) c FROM shops')).c;
   const totalOrders = (await getOne('SELECT COUNT(*) c FROM orders')).c;
+  const totalCommission = (await getOne('SELECT COALESCE(SUM(commission),0) c FROM orders')).c;
   res.json({
     totalUsers: Number(totalUsers),
     totalSellers: Number(totalSellers),
     totalCustomers: Number(totalCustomers),
     totalShops: Number(totalShops),
-    totalOrders: Number(totalOrders)
+    totalOrders: Number(totalOrders),
+    totalCommission: Number(totalCommission)
   });
 });
 
@@ -241,18 +312,6 @@ app.get('/api/admin/payments', auth, async (req, res) => {
   res.json({ payments: await getAll('SELECT * FROM seller_payments ORDER BY id DESC') });
 });
 
-app.get('/api/admin/users', auth, async (req, res) => {
-  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
-  const users = await getAll('SELECT id,name,email,phone,role,created_at FROM users ORDER BY id DESC LIMIT 100');
-  const shops = await getAll("SELECT id,name,owner_id,status FROM shops WHERE status!='approved' ORDER BY id DESC");
-  res.json({ users, shops });
-});
-
-app.post('/api/admin/shop/:id/approve', auth, async (req, res) => {
-  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
-  await run("UPDATE shops SET status='approved', expires_at=$1 WHERE id=$2", [Date.now() + 30*86400000, req.params.id]);
-  res.json({ success: true });
-});
 app.post('/api/admin/payment/confirm/:reference', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   const p = await getOne('SELECT * FROM seller_payments WHERE reference = $1', [req.params.reference]);
@@ -269,7 +328,7 @@ app.post('/api/adverts', auth, async (req, res) => {
   if (!name || !text) return res.status(400).json({ error: 'Enter business name and advert text' });
   const id = await run(
     'INSERT INTO adverts (user_email, name, text, group_name, area, package_name, days, amount, image, reference, status, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
-    [req.user.email, name, text, group_name || 'Others', area || 'Embu Town', package_name || '7 Days', Number(days) || 7, Number(amount) || 300, image || '', reference || '', 'pending', Date.now()]
+    [req.user.email, name, text, group_name || 'Others', area || 'Embu Town', package_name || '5 Days', Number(days) || 5, Number(amount) || 399, image || '', reference || '', 'pending', Date.now()]
   );
   res.json({ success: true, advert_id: id });
 });
