@@ -213,7 +213,7 @@ app.get('/api/products', async (req, res) => {
 });
 
 app.post('/api/orders', auth, async (req, res) => {
-  const { shop_id, items, landmark, note, payment_type } = req.body;
+  const { shop_id, items, landmark, note, payment_type, phone } = req.body;
   const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
   if (!shop) return res.status(404).json({ error: 'Shop not found' });
   let subtotal = 0;
@@ -229,15 +229,26 @@ app.post('/api/orders', auth, async (req, res) => {
   const total = subtotal + commission;
   const id = await run(
     'INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, payment_type, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
-    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, 0, total, commission, landmark || '', note || '', 'pending', payment_type || 'cod', Date.now()]
+    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, 0, total, commission, (landmark || '') + (phone ? ' | Phone: ' + phone : ''), note || '', 'pending', payment_type || 'cod', Date.now()]
   );
   try {
     const cust = await getOne('SELECT name, email, phone FROM users WHERE id = $1', [req.user.id]);
     const summary = cleanItems.map(ci => `${ci.name} x${ci.qty} (${ci.price})`).join(', ');
-    const msg = `NEW ORDER #${id} — Customer: ${cust ? (cust.name || cust.email) : 'Unknown'}${cust && cust.phone ? ' ('+cust.phone+')' : ''} | Shop: ${shop.name} (${shop.category}) | Items: ${summary} | Total: KSh ${total} | Landmark: ${landmark || '-'} | Note: ${note || '-'}`;
+    const msg = `NEW ORDER #${id} — Customer: ${cust ? (cust.name || cust.email) : 'Unknown'}${cust && cust.phone ? ' ('+cust.phone+')' : ''} | Shop: ${shop.name} (${shop.category}) | Items: ${summary} | Total: KSh ${total} | Landmark: ${landmark || '-'} | Phone: ${phone||'-'} | Note: ${note || '-'}`;
     await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3)', ['order-system', msg, Date.now()]);
   } catch(e){}
   res.json({ success: true, order_id: id, total, commission });
+});
+
+app.post('/api/orders/:id/pay-cod', auth, async (req, res) => {
+  try{
+    const o = await getOne('SELECT * FROM orders WHERE id = $1', [req.params.id]);
+    if(!o) return res.status(404).json({ error: 'Order not found' });
+    const phone = String(req.body.phone || '').trim();
+    await run("UPDATE orders SET status = 'paid-on-delivery', payment_type = 'cod-paid', landmark = landmark || $1 WHERE id = $2", [(phone ? ' | Paid by: ' + phone : ''), o.id]);
+    await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3)', ['order-system', `Order #${o.id} marked PAID ON DELIVERY by ${req.user.email}${phone ? ' — phone '+phone : ''}`, Date.now()]);
+    res.json({ success: true });
+  }catch(e){ res.status(500).json({ error: e.message }); }
 });
 
 app.get('/api/orders/my', auth, async (req, res) => {
@@ -301,7 +312,6 @@ app.post('/api/messages', auth, async (req, res) => {
   const id = await run('INSERT INTO messages (shop_id, sender_name, from_role, text, created_at) VALUES ($1,$2,$3,$4,$5) RETURNING id',
     [shop_id, senderName, role, String(text).trim(), Date.now()]);
 
-  // background push to the other party
   try {
     if(shop.owner_id !== req.user.id){
       await sendPushToUser(shop.owner_id, 'New message on ' + shop.name, senderName + ': ' + String(text).trim());
@@ -362,6 +372,35 @@ app.get('/api/my-conversations', auth, async (req, res) => {
   }
   conversations.sort((a,b) => (b.last_at||0) - (a.last_at||0));
   res.json({ conversations });
+});
+
+// ---- BROADCAST from admin ----
+app.post('/api/admin/broadcast', auth, async (req, res) => {
+  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
+  const { text, audience } = req.body;
+  if(!text || !String(text).trim()) return res.status(400).json({ error: 'Message text required' });
+  try{
+    await run('CREATE TABLE IF NOT EXISTS broadcasts (id SERIAL PRIMARY KEY, text TEXT NOT NULL, audience TEXT NOT NULL, created_at BIGINT NOT NULL)');
+    const id = await run('INSERT INTO broadcasts (text, audience, created_at) VALUES ($1,$2,$3) RETURNING id', [String(text).trim(), audience || 'all', Date.now()]);
+    // Push to recipients
+    const aud = audience || 'all';
+    let users = [];
+    if(aud === 'sellers') users = await getAll("SELECT id FROM users WHERE role='seller'");
+    else if(aud === 'customers') users = await getAll("SELECT id FROM users WHERE role='customer'");
+    else users = await getAll("SELECT id FROM users");
+    for(const u of users){
+      try{ await sendPushToUser(u.id, 'Campus Cart Broadcast', String(text).trim()); }catch(e){}
+    }
+    res.json({ success: true, broadcast_id: id });
+  }catch(e){ res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/broadcasts/latest', async (_, res) => {
+  try{
+    await run('CREATE TABLE IF NOT EXISTS broadcasts (id SERIAL PRIMARY KEY, text TEXT NOT NULL, audience TEXT NOT NULL, created_at BIGINT NOT NULL)');
+    const row = await getOne('SELECT * FROM broadcasts ORDER BY id DESC LIMIT 1');
+    res.json({ broadcast: row || null });
+  }catch(e){ res.json({ broadcast: null }); }
 });
 
 // ---- PUSH SUBSCRIPTIONS ----
