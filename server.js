@@ -255,7 +255,7 @@ app.put('/api/orders/:id/status', auth, async (req, res) => {
   res.json({ success: true });
 });
 
-// mark all messages in this shop as read by the current user (creates table if missing)
+// ---- CHAT / MESSAGES ----
 app.post('/api/messages/:shopId/read', auth, async (req, res) => {
   const shopId = req.params.shopId;
   const userId = req.user.id;
@@ -300,10 +300,23 @@ app.post('/api/messages', auth, async (req, res) => {
   const senderName = (req.user.name || req.user.email || 'User') + (role === 'seller' ? ' (Seller)' : role === 'admin' ? ' (Admin)' : '');
   const id = await run('INSERT INTO messages (shop_id, sender_name, from_role, text, created_at) VALUES ($1,$2,$3,$4,$5) RETURNING id',
     [shop_id, senderName, role, String(text).trim(), Date.now()]);
+
+  // background push to the other party
+  try {
+    if(shop.owner_id !== req.user.id){
+      await sendPushToUser(shop.owner_id, 'New message on ' + shop.name, senderName + ': ' + String(text).trim());
+    } else {
+      const custMsg = await getOne("SELECT sender_name FROM messages WHERE shop_id = $1 AND from_role = 'customer' ORDER BY id DESC LIMIT 1", [shop_id]);
+      if(custMsg){
+        const custUser = await getOne('SELECT id FROM users WHERE name = $1 OR email = $2 LIMIT 1', [custMsg.sender_name, custMsg.sender_name]);
+        if(custUser) await sendPushToUser(custUser.id, 'Seller replied — ' + shop.name, String(text).trim());
+      }
+    }
+  } catch(e){}
+
   res.json({ success: true, message_id: id });
 });
 
-// conversations with per-user unread count computed from message_reads
 app.get('/api/my-conversations', auth, async (req, res) => {
   try {
     await run('CREATE TABLE IF NOT EXISTS message_reads (id SERIAL PRIMARY KEY, shop_id INTEGER NOT NULL, user_id INTEGER NOT NULL, last_read_id INTEGER NOT NULL, updated_at BIGINT NOT NULL)');
@@ -328,15 +341,12 @@ app.get('/api/my-conversations', auth, async (req, res) => {
     if (!shop) continue;
     const lastMsg = await getOne('SELECT * FROM messages WHERE shop_id = $1 ORDER BY id DESC LIMIT 1', [shopId]);
     const countRow = await getOne('SELECT COUNT(*) c FROM messages WHERE shop_id = $1', [shopId]);
-
     const readRow = await getOne('SELECT last_read_id FROM message_reads WHERE shop_id = $1 AND user_id = $2', [shopId, req.user.id]);
     const lastReadId = readRow ? Number(readRow.last_read_id) : 0;
-
     const unreadRow = await getOne(
       'SELECT COUNT(*) c FROM messages WHERE shop_id = $1 AND id > $2 AND from_role != $3',
       [shopId, lastReadId, (shop.owner_id === req.user.id ? 'seller' : 'customer')]
     );
-
     conversations.push({
       shop_id: shop.id,
       shop_name: shop.name,
@@ -353,6 +363,46 @@ app.get('/api/my-conversations', auth, async (req, res) => {
   conversations.sort((a,b) => (b.last_at||0) - (a.last_at||0));
   res.json({ conversations });
 });
+
+// ---- PUSH SUBSCRIPTIONS ----
+app.post('/api/push/subscribe', auth, async (req, res) => {
+  try{
+    const { endpoint, keys } = req.body;
+    await run('CREATE TABLE IF NOT EXISTS push_subscriptions (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT, auth TEXT, created_at BIGINT NOT NULL)');
+    const existing = await getOne('SELECT id FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
+    if(existing){
+      await run('UPDATE push_subscriptions SET user_id = $1, p256dh = $2, auth = $3 WHERE id = $4', [req.user.id, keys.p256dh, keys.auth, existing.id]);
+    } else {
+      await run('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES ($1,$2,$3,$4,$5)', [req.user.id, endpoint, keys.p256dh, keys.auth, Date.now()]);
+    }
+    res.json({ success: true });
+  }catch(e){ res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/push/public-key', async (_, res) => {
+  res.json({ publicKey: process.env.VAPID_PUBLIC_KEY || '' });
+});
+
+async function sendPushToUser(userId, title, body){
+  try{
+    const webpush = require('web-push');
+    if(!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
+    webpush.setVapidDetails(
+      'mailto:calvinayisi5@gmail.com',
+      process.env.VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY
+    );
+    const subs = await getAll('SELECT * FROM push_subscriptions WHERE user_id = $1', [userId]);
+    for(const s of subs){
+      try{
+        await webpush.sendNotification({
+          endpoint: s.endpoint,
+          keys: { p256dh: s.p256dh, auth: s.auth }
+        }, JSON.stringify({ title, body, url: '/' }));
+      }catch(e){ }
+    }
+  }catch(e){}
+}
 
 app.get('/api/admin/messages', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });

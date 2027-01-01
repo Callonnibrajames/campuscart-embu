@@ -379,15 +379,17 @@ let audioCtx = null;
 function playBell(){
   try{
     if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.type = 'sine';
     o.frequency.setValueAtTime(880, audioCtx.currentTime);
-    o.frequency.exponentialRampToValueAtTime(660, audioCtx.currentTime + 0.15);
-    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+    o.frequency.exponentialRampToValueAtTime(660, audioCtx.currentTime + 0.4);
+    g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 3.0);
     o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + 0.6);
+    o.start();
+    o.stop(audioCtx.currentTime + 3.0);
   }catch(e){}
 }
 
@@ -449,6 +451,7 @@ function updateAuthUI(){
   if(user) loadMyOrders();
   if(user && user.email === ADMIN_EMAIL) checkAdminMessages();
   if(user) loadMyShopsForMessages();
+  if(user) initPushNotifications();
 }
 
 async function api(url, opts = {}){
@@ -959,6 +962,7 @@ async function doSignIn(){
     const d = await api('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
     token=d.token; user=d.user; localStorage.setItem('cc_token', token); localStorage.setItem('cc_user', JSON.stringify(user));
     closeModal(); updateAuthUI(); alert('Welcome back ' + (user.name||user.email) + '!');
+    initPushNotifications();
     if(user.email === ADMIN_EMAIL) setTimeout(()=>openAdmin(), 300);
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
@@ -1006,16 +1010,14 @@ async function finishAuth(mode){
     const d = await api('/api/auth/' + mode, { method:'POST', body: JSON.stringify(body) });
     token=d.token; user=d.user; localStorage.setItem('cc_token', token); localStorage.setItem('cc_user', JSON.stringify(user));
     closeModal(); updateAuthUI(); alert('Welcome ' + (user.name||user.email) + '!');
-    if('Notification' in window && Notification.permission==='default') setTimeout(()=>Notification.requestPermission(), 600);
+    initPushNotifications();
     if(user.email === ADMIN_EMAIL) setTimeout(()=>openAdmin(), 300);
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
 
-// ---------- CHAT with read receipts and bell sound ----------
+// ---------- CHAT with read receipts, bell sound, and push ----------
 async function markAsRead(shopId){
-  try{
-    await api('/api/messages/' + shopId + '/read', { method:'POST' });
-  }catch(e){}
+  try{ await api('/api/messages/' + shopId + '/read', { method:'POST' }); }catch(e){}
 }
 
 async function refreshUnreadBadge(){
@@ -1033,10 +1035,8 @@ async function openChat(shopId, shopName, shopCategory){
   if(!user){ closeModal(); openAuth(); return; }
   let msgs = [];
   try{ const d = await api('/api/messages/' + shopId); msgs = d.messages || []; }catch(e){}
-  // mark as read for this user on this chat
   await markAsRead(shopId);
   refreshUnreadBadge();
-  // remove any popups for this shop
   document.querySelectorAll('.incoming-popup').forEach(p => { if(p.dataset.shop == String(shopId)) p.remove(); });
 
   const myName = (user.name || user.email || 'Me');
@@ -1639,6 +1639,7 @@ async function checkAdvertNotifications(){
     const d = await api('/api/adverts/notifications');
     if(d.latest && String(d.latest.id) !== lastAdvertSeen){
       const ad = d.latest;
+      playBell();
       const banner = document.createElement('div');
       banner.style.cssText = 'position:fixed;bottom:18px;right:18px;background:#143e32;color:#fff;padding:14px 18px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:999;max-width:310px;font-size:13px';
       banner.innerHTML = `<b>🔔 New Update / Advert</b><br>${esc(ad.name)}<br><span style="color:#b7ed87">${esc(ad.package_name || '')}</span> · ${esc(ad.group_name || '')}<br><small>${esc((ad.text||'').slice(0,90))}</small><br>
@@ -1652,6 +1653,40 @@ async function checkAdvertNotifications(){
       }
     }
   }catch(e){}
+}
+
+// ---------- BACKGROUND PUSH NOTIFICATIONS ----------
+async function initPushNotifications(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  if(!user) return;
+  try{
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    const keyRes = await fetch('/api/push/public-key');
+    const keyData = await keyRes.json();
+    if(!keyData.publicKey) return;
+    const permission = await Notification.requestPermission();
+    if(permission !== 'granted') return;
+    const existing = await reg.pushManager.getSubscription();
+    const sub = existing || await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+    });
+    const payload = sub.toJSON();
+    await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ endpoint: payload.endpoint, keys: payload.keys })
+    }).catch(()=>{});
+  }catch(e){ console.log('Push init:', e); }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
 }
 
 setInterval(() => {
