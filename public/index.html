@@ -105,6 +105,7 @@
   <div class="menu-item" onclick="toggleMenu(); openUpdates()">📣 Updates & Ads</div>
   <div class="menu-item" onclick="toggleMenu(); openDashboard()">🏪 Seller Dashboard</div>
   <div class="menu-item" id="adminMenuItem" style="display:none" onclick="toggleMenu(); openAdmin()">🛡️ Admin Panel</div>
+  <div class="menu-item" id="adminMsgItem" style="display:none" onclick="toggleMenu(); openAdminMessages()">✉️ Admin Messages <span id="adminMsgBadge" class="badge-blue" style="display:none">0</span></div>
   <div class="menu-item" onclick="toggleMenu(); confirmExit()">🚪 Exit Website</div>
   <div class="menu-item" onclick="toggleMenu(); doSignOut()">🔓 Sign Out</div>
   <div class="menu-item" onclick="toggleMenu()">✖ Close Menu</div>
@@ -185,7 +186,7 @@
   </div>
   <div id="updatesSection" style="display:none;margin-top:16px">
     <h2 class="section-title" style="padding:0 4%">Updates & Advertisements</h2>
-    <div id="updatesList" style="display:flex;flex-direction:column;gap:14px;padding:0 4%"></div>
+    <div id="updatesList" style="display:flex;flex-direction:column;gap:18px;padding:0 4%"></div>
   </div>
 </main>
 
@@ -244,7 +245,7 @@ let searchQuery = '';
 let sortMode = 'new';
 let allProducts = [];
 let allShops = [];
-let pendingAdImage = '';
+let pendingAdImages = [];
 let lastAdvertSeen = localStorage.getItem('cc_last_advert') || '';
 
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -279,18 +280,14 @@ function doSignOut(){
   }
 }
 
-function updateUnreadBadge(n){
-  const b = document.getElementById('msgBadge');
-  if(!b) return;
-  if(n>0){ b.style.display='inline-block'; b.textContent=n; } else b.style.display='none';
-}
-
 function updateAuthUI(){
   document.getElementById('authBtn').textContent = user ? ('👤 ' + (user.name || user.email)) : 'Sign In / Register';
   document.getElementById('ordersSection').style.display = user ? 'block' : 'none';
   document.getElementById('menuProfile').innerHTML = user ? `<b>${esc(user.name||user.email)}</b><br><span class="muted">${esc(user.role)} · ${esc(user.email)}</span>` : 'Not signed in';
   const adminItem = document.getElementById('adminMenuItem');
   if(adminItem) adminItem.style.display = (user && user.email === ADMIN_EMAIL) ? 'flex' : 'none';
+  const adminMsg = document.getElementById('adminMsgItem');
+  if(adminMsg) adminMsg.style.display = (user && user.email === ADMIN_EMAIL) ? 'flex' : 'none';
   if(user) loadMyOrders();
 }
 
@@ -750,7 +747,6 @@ function sendChatWA(shopName){
 
 function openMessages(){
   if(!user){ openAuth(); return; }
-  updateUnreadBadge(0);
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Messages & Chats</h2>
@@ -814,22 +810,16 @@ async function openUpdates(){
   document.getElementById('productsSection').style.display='none';
   document.getElementById('updatesSection').style.display='block';
 
-  const adGroups = {
-    'Fashion & Design': [{title:'Ladies Glam Salon', text:'Student haircut + wash KSh 150 every Tuesday.', area:'Embu Town', img:CATEGORIES[19].img}],
-    'Bars & Restaurants': [
-      {title:'Hotel Delight', text:'Fresh nyama choma & chips — 20% off for students this week!', area:'Level 5', img:CATEGORIES[29].img},
-      {title:'Embu Drinks Depot', text:'Cold drinks delivered to hostels.', area:'Level 5', img:CATEGORIES[4].img}
-    ],
-    'Soccer Events': [{title:'Campus Derby Match', text:'University of Embu vs Embu Town FC — Saturday 3PM at Embu Stadium.', area:'Embu Town', img:CATEGORIES[15].img}],
-    'Public Functions': [{title:'Thrift Items Njukiri', text:'New bales of branded items just arrived — KSh 100 & KSh 200 sections!', area:'Njukiri', img:CATEGORIES[24].img}]
-  };
+  const adGroups = {};
 
   try{
     const adRes = await api('/api/adverts');
     (adRes.adverts || []).forEach(ad => {
       const g = ad.group_name || 'Others';
       if(!adGroups[g]) adGroups[g] = [];
-      adGroups[g].push({ title: ad.name, text: ad.text, area: ad.area, img: ad.image || CATEGORIES[29].img });
+      let imgs = [];
+      try { imgs = ad.images ? JSON.parse(ad.images) : (ad.image ? [ad.image] : []); } catch(e){ imgs = ad.image ? [ad.image] : []; }
+      adGroups[g].push({ id: ad.id, title: ad.name, text: ad.text, area: ad.area, img: imgs[0] || CATEGORIES[29].img, images: imgs, user_email: ad.user_email });
     });
   }catch(e){}
 
@@ -845,17 +835,24 @@ async function openUpdates(){
   ` + Object.keys(adGroups).map(group => `
     <div>
       <h3 style="font-size:17px;color:#143e32;margin:10px 0 8px">📌 ${esc(group)}</h3>
-      <div class="grid" style="padding:0">
-        ${adGroups[group].map(a => `
-          <div class="card">
-            <img class="card-img" src="${a.img}" alt="${a.title}">
-            <div class="card-body">
-              <span class="tag">${esc(group)}</span>
-              <h3>${a.title}</h3>
-              <div class="muted">📍 ${a.area}</div>
-              <p style="margin:8px 0">${a.text}</p>
-            </div>
-          </div>`).join('')}
+      <div style="display:flex;flex-direction:column;gap:16px">
+        ${adGroups[group].map(a => {
+          const imgs = a.images && a.images.length ? a.images : [a.img];
+          const isMine = user && (user.email === a.user_email || user.email === ADMIN_EMAIL);
+          return `
+            <div class="card" style="display:flex;flex-direction:column">
+              <div style="width:100%;height:75vh;max-height:450px;overflow-x:auto;display:flex;scroll-snap-type:x mandatory">
+                ${imgs.map(im => `<img src="${esc(im)}" style="flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=60'">`).join('')}
+              </div>
+              <div class="card-body" style="min-height:90px">
+                <span class="tag">${esc(group)}</span>
+                <h3>${esc(a.title)}</h3>
+                <div class="muted">📍 ${esc(a.area)}</div>
+                <p style="margin:8px 0">${esc(a.text)}</p>
+                ${isMine ? `<button class="btn btn-outline btn-sm" onclick="manageAdImages(${a.id}, ${JSON.stringify(imgs).replace(/"/g, '&quot;')})">Manage Pictures (max 3)</button>` : ''}
+              </div>
+            </div>`;
+        }).join('')}
       </div>
     </div>`).join('');
   document.getElementById('updatesSection').scrollIntoView({behavior:'smooth'});
@@ -863,7 +860,7 @@ async function openUpdates(){
 
 function openPostAd(){
   if(!user){ alert('Please sign in first.'); openAuth(); return; }
-  pendingAdImage = '';
+  pendingAdImages = [];
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Post an Advert</h2>
@@ -885,18 +882,30 @@ function openPostAd(){
       <option value="1999|30|30 Days / Monthly">30 Days / Monthly — KES 1,999</option>
     </select>
     <label>Location Area</label><select id="adArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
-    <label>Advert Picture (pictures only, no video)</label><input type="file" id="adImgFile" accept="image/*" onchange="previewAdImage(event)">
-    <img id="adPreview" style="display:none;max-width:100%;border-radius:10px;margin:8px 0">
-    <div class="notice">After submitting, Admin approves payment manually and your advert goes live automatically.</div>
+    <label>Advert Pictures (up to 3, pictures only)</label>
+    <input type="file" id="adImgFiles" accept="image/*" multiple onchange="previewAdImages(event)">
+    <div id="adPreview"></div>
+    <div class="notice">After submitting, Admin approves payment manually and your advert goes live. After approval you can add/remove up to 3 pictures.</div>
     <button class="btn" onclick="submitAdvert()">Submit Advert</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back to Updates</button>`);
 }
 
-function previewAdImage(ev){
-  const file = ev.target.files[0]; if(!file) return;
-  const reader = new FileReader();
-  reader.onload = e => { pendingAdImage = e.target.result; const img = document.getElementById('adPreview'); img.src = pendingAdImage; img.style.display='block'; };
-  reader.readAsDataURL(file);
+function previewAdImages(ev){
+  pendingAdImages = [];
+  const files = Array.from(ev.target.files).slice(0,3);
+  if(!files.length) return;
+  let done = 0;
+  files.forEach(file => {
+    const r = new FileReader();
+    r.onload = e => {
+      pendingAdImages.push(e.target.result);
+      done++;
+      if(done === files.length){
+        document.getElementById('adPreview').innerHTML = pendingAdImages.map(im => `<img src="${im}" style="width:90px;height:70px;object-fit:cover;border-radius:8px;margin:4px">`).join('');
+      }
+    };
+    r.readAsDataURL(file);
+  });
 }
 
 async function submitAdvert(){
@@ -911,10 +920,57 @@ async function submitAdvert(){
       group_name: document.getElementById('adGroup').value,
       area: document.getElementById('adArea').value,
       package_name: pkg[2], days: Number(pkg[1]), amount: Number(pkg[0]),
-      image: pendingAdImage || '', reference: ref
+      images: pendingAdImages, image: pendingAdImages[0] || '', reference: ref
     })});
-    alert('✅ Advert submitted!\nPackage: ' + pkg[2] + ' (' + pkg[1] + ' days)\nAmount: KES ' + pkg[0] + '\nReference: ' + ref + '\n\nAdmin will approve it shortly and your advert goes live automatically.');
+    alert('✅ Advert submitted!\nPackage: ' + pkg[2] + ' (' + pkg[1] + ' days)\nAmount: KES ' + pkg[0] + '\nReference: ' + ref);
     closeModal();
+  }catch(e){ alert(e.message); }
+}
+
+async function manageAdImages(advertId, currentImages){
+  let imgs = currentImages || [];
+  showModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0">Manage Advert Pictures</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
+    </div>
+    <div id="adImgsList">
+      ${imgs.map((im,i)=>`<div class="list-item"><img src="${esc(im)}" style="width:70px;height:50px;object-fit:cover;border-radius:6px"><button class="btn btn-outline btn-sm" onclick="removeAdImage(${advertId},${i})">Remove</button></div>`).join('')}
+    </div>
+    <label>Add picture (max 3)</label>
+    <input type="file" id="addAdImg" accept="image/*" onchange="addAdPicture(${advertId})">
+    <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
+}
+
+async function addAdPicture(advertId){
+  const file = document.getElementById('addAdImg').files[0];
+  if(!file) return;
+  const dataUrl = await new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = e => resolve(e.target.result);
+    r.readAsDataURL(file);
+  });
+  try{
+    const d = await api('/api/adverts');
+    const ad = (d.adverts||[]).find(a => a.id === advertId);
+    let imgs = ad && ad.images ? JSON.parse(ad.images) : [];
+    if(imgs.length >= 3){ alert('Maximum 3 pictures reached'); return; }
+    imgs.push(dataUrl);
+    await api('/api/adverts/' + advertId + '/images', { method:'PUT', body: JSON.stringify({ images: imgs }) });
+    alert('Picture added');
+    manageAdImages(advertId, imgs);
+  }catch(e){ alert(e.message); }
+}
+
+async function removeAdImage(advertId, idx){
+  try{
+    const d = await api('/api/adverts');
+    const ad = (d.adverts||[]).find(a => a.id === advertId);
+    let imgs = ad && ad.images ? JSON.parse(ad.images) : [];
+    imgs.splice(idx, 1);
+    await api('/api/adverts/' + advertId + '/images', { method:'PUT', body: JSON.stringify({ images: imgs }) });
+    alert('Picture removed');
+    manageAdImages(advertId, imgs);
   }catch(e){ alert(e.message); }
 }
 
@@ -1038,7 +1094,10 @@ async function addProduct(shopId){
   }
   try{
     await api('/api/products', { method:'POST', body: JSON.stringify({ shop_id: shopId, name, price, description: document.getElementById('pDesc').value, icon: document.getElementById('pIcon').value, item_class: itemClass, photo }) });
-    alert('Product added!'); openMyShop(); loadProducts();
+    alert('Product added and visible immediately!');
+    openMyShop();
+    loadProducts();
+    setTimeout(loadProducts, 500);
   }catch(e){ alert(e.message); }
 }
 
@@ -1054,14 +1113,6 @@ async function openAdmin(){
     const stats = await api('/api/admin/stats');
     const d = await api('/api/admin/payments');
     const adRes = await api('/api/admin/adverts');
-
-    const totalUsers = stats.totalUsers ?? 0;
-    const totalSellers = stats.totalSellers ?? 0;
-    const totalCustomers = stats.totalCustomers ?? 0;
-    const totalShops = stats.totalShops ?? 0;
-    const totalOrders = stats.totalOrders ?? 0;
-    const totalCommission = stats.totalCommission ?? 0;
-
     showModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 style="margin:0">Admin Dashboard</h2>
@@ -1070,10 +1121,10 @@ async function openAdmin(){
       <p class="muted">Calvin only · Platform earnings visible here</p>
 
       <div class="notice">
-        <b>Total Joined Users:</b> ${totalUsers}<br>
-        Sellers: ${totalSellers} · Customers: ${totalCustomers}<br>
-        Shops: ${totalShops} · Orders: ${totalOrders}<br>
-        <b>Commission Collected:</b> ${money(totalCommission)}
+        <b>Total Joined Users:</b> ${stats.totalUsers ?? 0}<br>
+        Sellers: ${stats.totalSellers ?? 0} · Customers: ${stats.totalCustomers ?? 0}<br>
+        Shops: ${stats.totalShops ?? 0} · Orders: ${stats.totalOrders ?? 0}<br>
+        <b>Commission Collected:</b> ${money(stats.totalCommission ?? 0)}
       </div>
 
       <h3 style="margin:12px 0 6px">Seller Payments (Approve Manually)</h3>
@@ -1103,9 +1154,22 @@ async function openAdmin(){
           </div>
         </div>`).join('') || '<p class="muted">No pending adverts.</p>'}
 
-      <button class="btn btn-outline" style="margin-top:12px" onclick="closeModal()">⬅ Back to Dashboard</button>
-    `);
+      <button class="btn btn-outline" style="margin-top:12px" onclick="closeModal()">⬅ Back to Dashboard</button>`);
   }catch(e){ alert('Admin stats error: ' + e.message); }
+}
+
+async function openAdminMessages(){
+  if(!user || user.email !== ADMIN_EMAIL){ alert('Admin only'); return; }
+  try{
+    const d = await api('/api/admin/messages');
+    showModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">Admin Messages</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
+      </div>
+      ${(d.messages||[]).map(m=>`<div class="list-item"><div><b>${esc(m.sender_email)}</b><div class="muted">${esc(m.text)}</div></div></div>`).join('') || '<p class="muted">No messages yet.</p>'}
+      <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
+  }catch(e){ alert(e.message); }
 }
 
 async function confirmPayment(ref){
@@ -1116,6 +1180,16 @@ async function confirmPayment(ref){
 async function confirmAdvert(id){
   if(!confirm('Approve this advert? Customers will be notified.')) return;
   try{ await api('/api/admin/advert/confirm/' + id, { method:'POST' }); alert('Advert approved and customers notified!'); openAdmin(); }catch(e){ alert(e.message); }
+}
+
+async function checkAdminMessages(){
+  if(!user || user.email !== ADMIN_EMAIL) return;
+  try{
+    const d = await api('/api/admin/messages');
+    const badge = document.getElementById('adminMsgBadge');
+    const count = (d.messages||[]).length;
+    if(badge && count > 0){ badge.style.display='inline-block'; badge.textContent = count; }
+  }catch(e){}
 }
 
 async function checkAdvertNotifications(){
@@ -1138,7 +1212,7 @@ async function checkAdvertNotifications(){
   }catch(e){}
 }
 
-setInterval(() => { if(!document.getElementById('modalBg').classList.contains('open')) { loadShops(); loadProducts(); } }, 60000);
+setInterval(() => { if(!document.getElementById('modalBg').classList.contains('open')) { loadShops(); loadProducts(); checkAdminMessages(); } }, 60000);
 setTimeout(checkAdvertNotifications, 1800);
 setInterval(checkAdvertNotifications, 30000);
 
@@ -1148,6 +1222,7 @@ renderCategories();
 updateCartBadge();
 loadProducts();
 loadShops();
+checkAdminMessages();
 document.getElementById('locSelect').value = currentLocation;
 </script>
 </body>
