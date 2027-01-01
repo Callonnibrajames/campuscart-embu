@@ -255,6 +255,26 @@ app.put('/api/orders/:id/status', auth, async (req, res) => {
   res.json({ success: true });
 });
 
+// mark all messages in this shop as read by the current user (creates table if missing)
+app.post('/api/messages/:shopId/read', auth, async (req, res) => {
+  const shopId = req.params.shopId;
+  const userId = req.user.id;
+  try {
+    await run('CREATE TABLE IF NOT EXISTS message_reads (id SERIAL PRIMARY KEY, shop_id INTEGER NOT NULL, user_id INTEGER NOT NULL, last_read_id INTEGER NOT NULL, updated_at BIGINT NOT NULL)');
+    const lastRow = await getOne('SELECT MAX(id) as m FROM messages WHERE shop_id = $1', [shopId]);
+    const lastId = (lastRow && lastRow.m) ? Number(lastRow.m) : 0;
+    const existing = await getOne('SELECT * FROM message_reads WHERE shop_id = $1 AND user_id = $2', [shopId, userId]);
+    if(existing){
+      await run('UPDATE message_reads SET last_read_id = $1, updated_at = $2 WHERE id = $3', [lastId, Date.now(), existing.id]);
+    } else {
+      await run('INSERT INTO message_reads (shop_id, user_id, last_read_id, updated_at) VALUES ($1,$2,$3,$4)', [shopId, userId, lastId, Date.now()]);
+    }
+    res.json({ success: true, last_read_id: lastId });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.get('/api/messages/:shopId', auth, async (req, res) => {
   const messages = await getAll('SELECT * FROM messages WHERE shop_id=$1 ORDER BY id ASC', [req.params.shopId]);
   res.json({ messages });
@@ -283,7 +303,11 @@ app.post('/api/messages', auth, async (req, res) => {
   res.json({ success: true, message_id: id });
 });
 
+// conversations with per-user unread count computed from message_reads
 app.get('/api/my-conversations', auth, async (req, res) => {
+  try {
+    await run('CREATE TABLE IF NOT EXISTS message_reads (id SERIAL PRIMARY KEY, shop_id INTEGER NOT NULL, user_id INTEGER NOT NULL, last_read_id INTEGER NOT NULL, updated_at BIGINT NOT NULL)');
+  } catch(e) {}
   const email = req.user.email;
   const isAdmin = email === ADMIN_EMAIL;
   const myShops = await getAll('SELECT id, name, category, area FROM shops WHERE owner_id = $1', [req.user.id]);
@@ -304,10 +328,15 @@ app.get('/api/my-conversations', auth, async (req, res) => {
     if (!shop) continue;
     const lastMsg = await getOne('SELECT * FROM messages WHERE shop_id = $1 ORDER BY id DESC LIMIT 1', [shopId]);
     const countRow = await getOne('SELECT COUNT(*) c FROM messages WHERE shop_id = $1', [shopId]);
+
+    const readRow = await getOne('SELECT last_read_id FROM message_reads WHERE shop_id = $1 AND user_id = $2', [shopId, req.user.id]);
+    const lastReadId = readRow ? Number(readRow.last_read_id) : 0;
+
     const unreadRow = await getOne(
-      "SELECT COUNT(*) c FROM messages WHERE shop_id = $1 AND from_role != $2 AND id > $3",
-      [shopId, (shop.owner_id === req.user.id ? 'seller' : 'customer'), Number(req.query.since||0)]
+      'SELECT COUNT(*) c FROM messages WHERE shop_id = $1 AND id > $2 AND from_role != $3',
+      [shopId, lastReadId, (shop.owner_id === req.user.id ? 'seller' : 'customer')]
     );
+
     conversations.push({
       shop_id: shop.id,
       shop_name: shop.name,

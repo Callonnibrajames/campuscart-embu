@@ -374,6 +374,22 @@ let productDraft = {};
 let myShops = [];
 let lastMsgId = Number(localStorage.getItem('cc_last_msg_id') || 0);
 let unreadCount = 0;
+let audioCtx = null;
+
+function playBell(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(880, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(660, audioCtx.currentTime + 0.15);
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.6);
+  }catch(e){}
+}
 
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function money(n){ return 'KSh ' + Number(n||0).toLocaleString('en-KE'); }
@@ -995,10 +1011,34 @@ async function finishAuth(mode){
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
 
+// ---------- CHAT with read receipts and bell sound ----------
+async function markAsRead(shopId){
+  try{
+    await api('/api/messages/' + shopId + '/read', { method:'POST' });
+  }catch(e){}
+}
+
+async function refreshUnreadBadge(){
+  if(!user) return;
+  try{
+    const d = await api('/api/my-conversations');
+    const convs = d.conversations || [];
+    let total = 0;
+    convs.forEach(c => { total += Number(c.unread_count||0); });
+    updateUnreadBadge(total);
+  }catch(e){}
+}
+
 async function openChat(shopId, shopName, shopCategory){
   if(!user){ closeModal(); openAuth(); return; }
   let msgs = [];
   try{ const d = await api('/api/messages/' + shopId); msgs = d.messages || []; }catch(e){}
+  // mark as read for this user on this chat
+  await markAsRead(shopId);
+  refreshUnreadBadge();
+  // remove any popups for this shop
+  document.querySelectorAll('.incoming-popup').forEach(p => { if(p.dataset.shop == String(shopId)) p.remove(); });
+
   const myName = (user.name || user.email || 'Me');
   let html = `<div class="chat-box" id="chatBox">`;
   html += msgs.map(m => {
@@ -1018,6 +1058,7 @@ async function openChat(shopId, shopName, shopCategory){
     <button class="btn-wa" onclick="sendChatWA('${esc(shopName||'')}')">📲 Send via WhatsApp</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
   setTimeout(()=>{ const b=document.getElementById('chatBox'); if(b) b.scrollTop=b.scrollHeight; }, 50);
+  setTimeout(()=>markAsRead(shopId), 300);
 }
 
 async function sendChat(shopId, shopName, shopCategory){
@@ -1026,10 +1067,6 @@ async function sendChat(shopId, shopName, shopCategory){
   if(!text) return;
   try{
     await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text }) });
-    // clear unread for this chat
-    await api('/api/my-conversations'); // refresh backend cache
-    updateUnreadBadge(0);
-    document.querySelectorAll('.incoming-popup').forEach(p => { if(p.dataset.shop == String(shopId)) p.remove(); });
     openChat(shopId, shopName, shopCategory);
   }catch(e){ alert(e.message); }
 }
@@ -1054,13 +1091,11 @@ async function pollMyIncomingMessages(){
   try{
     const d = await api('/api/my-conversations');
     const convs = d.conversations || [];
-    let unread = 0;
-    convs.forEach(c => { unread += Number(c.unread_count||0); });
-    updateUnreadBadge(unread);
+    let total = 0;
+    convs.forEach(c => { total += Number(c.unread_count||0); });
+    updateUnreadBadge(total);
 
     for(const shop of myShops){
-      const c = convs.find(x => x.shop_id === shop.id);
-      if(!c) continue;
       const d2 = await api('/api/messages/incoming/' + shop.id + '?since=' + lastMsgId);
       const arr = d2.messages || [];
       if(arr.length){
@@ -1069,6 +1104,7 @@ async function pollMyIncomingMessages(){
         localStorage.setItem('cc_last_msg_id', String(lastMsgId));
         const incoming = arr.filter(m => m.from_role !== 'seller');
         if(incoming.length){
+          playBell();
           const first = incoming[0];
           popupIncoming(first, shop);
         }
@@ -1078,13 +1114,12 @@ async function pollMyIncomingMessages(){
 }
 
 function popupIncoming(msg, shop){
-  // Don't stack multiple popups for same shop
   if(document.querySelector('.incoming-popup[data-shop="'+shop.id+'"]')) return;
   const popup = document.createElement('div');
   popup.className = 'incoming-popup';
   popup.dataset.shop = shop.id;
   popup.innerHTML = `<b>💬 New message for ${esc(shop.name)}</b><br>${esc(msg.sender_name)}: ${esc(msg.text)}<br>
-    <button onclick="openChat(${shop.id}, '${esc(shop.name)}', '${esc(shop.category||'')}'); document.querySelectorAll('.incoming-popup[data-shop=\\'${shop.id}\\']').forEach(p=>p.remove())">Open & Reply</button>
+    <button onclick="openChat(${shop.id}, '${esc(shop.name)}', '${esc(shop.category||'')}')">Open & Reply</button>
     <button style="background:#285747;color:#fff;margin-left:6px" onclick="this.parentElement.remove()">Dismiss</button>`;
   document.body.appendChild(popup);
   if('Notification' in window && Notification.permission==='granted'){
