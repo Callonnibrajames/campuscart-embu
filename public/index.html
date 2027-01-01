@@ -10,7 +10,8 @@
   body{font-family:system-ui,-apple-system,sans-serif;background:#f4f7f4;color:#1e352b;width:100%;overflow-x:hidden}
   header{background:#143e32;color:#fff;padding:12px 3%;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.15)}
   .header-left{display:flex;align-items:center;gap:10px}
-  .hamburger{background:#285747;border:1px solid #477565;color:#fff;font-size:20px;padding:6px 12px;border-radius:8px;cursor:pointer}
+  .hamburger{background:#285747;border:1px solid #477565;color:#fff;font-size:20px;padding:6px 12px;border-radius:8px;cursor:pointer;position:relative}
+  .hamburger-dot{position:absolute;top:-4px;right:-4px;background:#e53935;color:#fff;font-size:10px;font-weight:900;border-radius:12px;padding:2px 6px;display:none}
   .brand-box{background:#fff;padding:4px 10px;border-radius:10px;display:flex;align-items:center}
   .brand-box img{height:52px;width:auto;display:block}
   .header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -99,6 +100,7 @@
   .side-overlay.open{display:block}
   .side-menu h2{margin-bottom:14px;color:#143e32}
   .menu-item{padding:12px 10px;border-bottom:1px solid #e6eee7;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:10px}
+  .menu-red-badge{background:#e53935;color:#fff;font-size:11px;font-weight:900;padding:2px 8px;border-radius:12px;margin-left:auto;display:none}
   .badge-blue{background:#1d6fe8;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:12px;margin-left:auto}
   .modal-bg{position:fixed;inset:0;background:rgba(10,30,20,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:300}
   .modal-bg.open{display:flex}
@@ -119,9 +121,9 @@
   .eye-btn{position:relative;margin-top:-38px;margin-left:calc(100% - 48px);margin-bottom:14px;width:38px;background:none;border:none;font-size:18px;cursor:pointer;color:#617267}
   .svc-gallery{display:flex;overflow-x:auto;gap:8px;margin:10px 0;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
   .svc-gallery img{flex:0 0 90%;max-width:640px;height:340px;object-fit:cover;border-radius:12px;scroll-snap-align:start;background:#eef5ee}
-  .incoming-popup{position:fixed;bottom:18px;right:18px;background:#143e32;color:#fff;padding:14px 16px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:9999;max-width:320px;font-size:13px}
-  .incoming-popup b{color:#b7ed87}
-  .incoming-popup button{margin-top:8px;background:#b7ed87;color:#143e32;border:none;padding:7px 12px;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
+  .incoming-popup{position:fixed;bottom:18px;right:18px;background:#e53935;color:#fff;padding:14px 16px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:9999;max-width:340px;font-size:13px}
+  .incoming-popup b{color:#fff}
+  .incoming-popup button{margin-top:8px;background:#fff;color:#e53935;border:none;padding:7px 12px;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
   @media(max-width:600px){.brand-box img{height:40px}.hero{padding:16px}.service-card{flex:0 0 84%}}
 </style>
 </head>
@@ -132,7 +134,7 @@
   <div id="menuProfile" class="notice">Not signed in</div>
   <div class="menu-item" onclick="toggleMenu(); openAuth()">👤 Profile / Sign In</div>
   <div class="menu-item" onclick="toggleMenu(); openCart()">🛒 Cart <span id="cartBadge" class="badge-blue">0</span></div>
-  <div class="menu-item" onclick="toggleMenu(); openMessages()">💬 Messages & Chats <span id="msgBadge" class="badge-blue" style="display:none">0</span></div>
+  <div class="menu-item" onclick="toggleMenu(); openMessages()" id="menuMessagesItem">💬 Messages & Chats <span id="msgBadge" class="menu-red-badge">0</span></div>
   <div class="menu-item" onclick="toggleMenu(); openNotifications()">🔔 Notifications</div>
   <div class="menu-item" onclick="toggleMenu(); openCustomerCare()">☎️ Customer Care</div>
   <div class="menu-item" onclick="toggleMenu(); openAccountSettings()">⚙️ Account Settings</div>
@@ -147,7 +149,7 @@
 
 <header>
   <div class="header-left">
-    <button class="hamburger" onclick="toggleMenu()">☰</button>
+    <button class="hamburger" onclick="toggleMenu()">☰<span class="hamburger-dot" id="headerDot">0</span></button>
     <div class="brand-box"><img src="/logo.gif" alt="Campus Cart"></div>
   </div>
   <div class="header-right">
@@ -371,6 +373,7 @@ let lastAdvertSeen = localStorage.getItem('cc_last_advert') || '';
 let productDraft = {};
 let myShops = [];
 let lastMsgId = Number(localStorage.getItem('cc_last_msg_id') || 0);
+let unreadCount = 0;
 
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function money(n){ return 'KSh ' + Number(n||0).toLocaleString('en-KE'); }
@@ -389,9 +392,17 @@ function updateCartBadge(){
   if(h) h.textContent = total;
 }
 function updateUnreadBadge(n){
+  unreadCount = Math.max(0, Number(n)||0);
   const b = document.getElementById('msgBadge');
-  if(!b) return;
-  if(n>0){ b.style.display='inline-block'; b.textContent=n; } else { b.style.display='none'; }
+  if(b){
+    if(unreadCount>0){ b.style.display='inline-block'; b.textContent=unreadCount; }
+    else b.style.display='none';
+  }
+  const d = document.getElementById('headerDot');
+  if(d){
+    if(unreadCount>0){ d.style.display='inline-block'; d.textContent=unreadCount; }
+    else d.style.display='none';
+  }
 }
 
 function confirmExit(){
@@ -523,27 +534,21 @@ function productCardHTML(p){
 
 function renderProducts(){
   let list = allProducts.slice();
-
   if(currentCategory === 'SHOP_PRODUCTS_ONLY'){
     list = list.filter(p => PRODUCT_CATS.includes(p.auto_cat) || p.demo);
   } else if(currentCategory){
     list = list.filter(p => p.auto_cat === currentCategory || p.shop_category === currentCategory);
   }
-
   if(currentLocation && !list.every(p => p.demo)){
     list = list.filter(p => p.demo || (p.area||'').toLowerCase().includes(currentLocation.toLowerCase()));
   }
   if(searchQuery) list = list.filter(p => [p.name, p.description, p.auto_cat, p.shop_category].join(' ').toLowerCase().includes(searchQuery));
-
   if(sortMode === 'low') list.sort((a,b)=>Number(a.price)-Number(b.price));
   else if(sortMode === 'high') list.sort((a,b)=>Number(b.price)-Number(a.price));
   else if(sortMode === 'az') list.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-
   const grid = document.getElementById('productsGrid');
   if(!list.length){ grid.innerHTML = '<p class="muted" style="padding:16px 4%">No products yet.</p>'; return; }
-
   const searching = searchQuery.length > 0 || (currentCategory && currentCategory !== 'SHOP_PRODUCTS_ONLY');
-
   if(searching){
     grid.className = 'prod-grid';
     grid.innerHTML = list.map(productCardHTML).join('');
@@ -587,12 +592,9 @@ function renderServices(){
   let list = allShops.filter(s => SERVICE_CATS.includes(s.category));
   if(currentLocation) list = list.filter(s => (s.area||'').toLowerCase().includes(currentLocation.toLowerCase()));
   if(searchQuery) list = list.filter(s => [s.name, s.category, s.area, s.description].join(' ').toLowerCase().includes(searchQuery));
-
   if(!list.length){ wrap.innerHTML = '<p class="muted" style="padding:16px 4%">No services yet.</p>'; return; }
-
   const groups = {};
   list.forEach(s => { if(!groups[s.category]) groups[s.category] = []; groups[s.category].push(s); });
-
   wrap.innerHTML = Object.keys(groups).map(catName => {
     const catObj = CATEGORIES.find(c => c.name === catName) || CATEGORIES[10];
     const items = groups[catName];
@@ -637,7 +639,6 @@ async function openService(shopName, shopId, cat, area){
     if(d.products) d.products.forEach(p => { if(p.photo) photos.push(p.photo); });
   }catch(e){}
   if(!photos.length) photos = [CATEGORIES.find(c=>c.name===cat)?.img || CATEGORIES[10].img];
-
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">${esc(shopName)}</h2>
@@ -658,13 +659,10 @@ function renderShops(){
   if(currentCategory && currentCategory !== 'SHOP_PRODUCTS_ONLY') list = list.filter(s => s.category === currentCategory);
   if(currentLocation) list = list.filter(s => (s.area||'').toLowerCase().includes(currentLocation.toLowerCase()));
   if(searchQuery) list = list.filter(s => [s.name, s.category, s.area, s.description].join(' ').toLowerCase().includes(searchQuery));
-
   const grid = document.getElementById('shopsGrid');
   if(!list.length){ grid.innerHTML = ''; return; }
-
   const groups = {};
   list.forEach(s => { const cat = s.category || 'Other'; if(!groups[cat]) groups[cat]=[]; groups[cat].push(s); });
-
   grid.innerHTML = Object.keys(groups).map(catName => {
     const catObj = CATEGORIES.find(c => c.name === catName) || CATEGORIES[29];
     const items = groups[catName];
@@ -1008,7 +1006,6 @@ async function openChat(shopId, shopName, shopCategory){
     return `<div class="chat-bubble ${mine?'mine':'theirs'}"><span class="sender">${esc(m.sender_name||'User')}</span>${esc(m.text)}</div>`;
   }).join('') || '<p class="muted">No messages yet.</p>';
   html += `</div>`;
-
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Chat: ${esc(shopName||'Provider')}</h2>
@@ -1029,6 +1026,10 @@ async function sendChat(shopId, shopName, shopCategory){
   if(!text) return;
   try{
     await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text }) });
+    // clear unread for this chat
+    await api('/api/my-conversations'); // refresh backend cache
+    updateUnreadBadge(0);
+    document.querySelectorAll('.incoming-popup').forEach(p => { if(p.dataset.shop == String(shopId)) p.remove(); });
     openChat(shopId, shopName, shopCategory);
   }catch(e){ alert(e.message); }
 }
@@ -1049,11 +1050,19 @@ async function loadMyShopsForMessages(){
 }
 
 async function pollMyIncomingMessages(){
-  if(!user || !myShops.length) return;
-  for(const shop of myShops){
-    try{
-      const d = await api('/api/messages/incoming/' + shop.id + '?since=' + lastMsgId);
-      const arr = d.messages || [];
+  if(!user) return;
+  try{
+    const d = await api('/api/my-conversations');
+    const convs = d.conversations || [];
+    let unread = 0;
+    convs.forEach(c => { unread += Number(c.unread_count||0); });
+    updateUnreadBadge(unread);
+
+    for(const shop of myShops){
+      const c = convs.find(x => x.shop_id === shop.id);
+      if(!c) continue;
+      const d2 = await api('/api/messages/incoming/' + shop.id + '?since=' + lastMsgId);
+      const arr = d2.messages || [];
       if(arr.length){
         const last = arr[arr.length - 1];
         lastMsgId = Math.max(lastMsgId, last.id);
@@ -1062,29 +1071,25 @@ async function pollMyIncomingMessages(){
         if(incoming.length){
           const first = incoming[0];
           popupIncoming(first, shop);
-          const badge = document.getElementById('msgBadge');
-          if(badge){
-            const cur = Number(badge.textContent) || 0;
-            badge.style.display='inline-block';
-            badge.textContent = cur + incoming.length;
-          }
         }
       }
-    }catch(e){}
-  }
+    }
+  }catch(e){}
 }
 
 function popupIncoming(msg, shop){
+  // Don't stack multiple popups for same shop
+  if(document.querySelector('.incoming-popup[data-shop="'+shop.id+'"]')) return;
   const popup = document.createElement('div');
   popup.className = 'incoming-popup';
+  popup.dataset.shop = shop.id;
   popup.innerHTML = `<b>💬 New message for ${esc(shop.name)}</b><br>${esc(msg.sender_name)}: ${esc(msg.text)}<br>
-    <button onclick="openChat(${shop.id}, '${esc(shop.name)}', '${esc(shop.category||'')}'); this.parentElement.remove()">Open & Reply</button>
+    <button onclick="openChat(${shop.id}, '${esc(shop.name)}', '${esc(shop.category||'')}'); document.querySelectorAll('.incoming-popup[data-shop=\\'${shop.id}\\']').forEach(p=>p.remove())">Open & Reply</button>
     <button style="background:#285747;color:#fff;margin-left:6px" onclick="this.parentElement.remove()">Dismiss</button>`;
   document.body.appendChild(popup);
   if('Notification' in window && Notification.permission==='granted'){
     new Notification('Campus Cart — New message', { body: msg.sender_name + ': ' + msg.text });
   }
-  setTimeout(()=>popup.remove(), 15000);
 }
 
 async function openMessages(){
@@ -1112,6 +1117,7 @@ async function openMessages(){
         <div class="list-item" onclick="openChat(${c.shop_id}, '${esc(c.shop_name)}', '${esc(c.shop_category||'')}')" style="cursor:pointer">
           <div style="flex:1;min-width:0">
             <b>${esc(c.shop_name)}</b> ${c.is_owner ? '<span class="tag" style="margin-left:6px">Your Shop</span>' : ''}
+            ${c.unread_count>0 ? `<span class="menu-red-badge" style="display:inline-block;margin-left:6px">${c.unread_count} new</span>` : ''}
             <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last_sender||'')}: ${esc((c.last_message||'').slice(0,60))}</div>
             <div class="muted" style="font-size:11px">${esc(c.shop_category||'')} · ${esc(c.shop_area||'')}</div>
           </div>
@@ -1122,7 +1128,6 @@ async function openMessages(){
         </div>`).join('')}
     </div>
     <button class="btn btn-outline" onclick="closeModal(); goHome()">⬅ Back to Dashboard</button>`);
-  updateUnreadBadge(0);
 }
 
 function openNotifications(){
@@ -1621,8 +1626,8 @@ setInterval(() => {
 }, 15000);
 setTimeout(checkAdvertNotifications, 1800);
 setInterval(checkAdvertNotifications, 30000);
-setTimeout(pollMyIncomingMessages, 3000);
-setInterval(pollMyIncomingMessages, 8000);
+setTimeout(pollMyIncomingMessages, 2000);
+setInterval(pollMyIncomingMessages, 5000);
 
 restoreSession();
 updateAuthUI();

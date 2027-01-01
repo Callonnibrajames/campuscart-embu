@@ -274,11 +274,9 @@ app.post('/api/messages', auth, async (req, res) => {
   if (!text || !String(text).trim()) return res.status(400).json({ error: 'Message text required' });
   const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
   if (!shop) return res.status(404).json({ error: 'Shop not found' });
-
   let role = from_role || 'customer';
   if (shop.owner_id === req.user.id) role = 'seller';
   if (req.user.email === ADMIN_EMAIL) role = 'admin';
-
   const senderName = (req.user.name || req.user.email || 'User') + (role === 'seller' ? ' (Seller)' : role === 'admin' ? ' (Admin)' : '');
   const id = await run('INSERT INTO messages (shop_id, sender_name, from_role, text, created_at) VALUES ($1,$2,$3,$4,$5) RETURNING id',
     [shop_id, senderName, role, String(text).trim(), Date.now()]);
@@ -306,6 +304,10 @@ app.get('/api/my-conversations', auth, async (req, res) => {
     if (!shop) continue;
     const lastMsg = await getOne('SELECT * FROM messages WHERE shop_id = $1 ORDER BY id DESC LIMIT 1', [shopId]);
     const countRow = await getOne('SELECT COUNT(*) c FROM messages WHERE shop_id = $1', [shopId]);
+    const unreadRow = await getOne(
+      "SELECT COUNT(*) c FROM messages WHERE shop_id = $1 AND from_role != $2 AND id > $3",
+      [shopId, (shop.owner_id === req.user.id ? 'seller' : 'customer'), Number(req.query.since||0)]
+    );
     conversations.push({
       shop_id: shop.id,
       shop_name: shop.name,
@@ -315,7 +317,8 @@ app.get('/api/my-conversations', auth, async (req, res) => {
       last_message: lastMsg ? lastMsg.text : '',
       last_sender: lastMsg ? lastMsg.sender_name : '',
       last_at: lastMsg ? lastMsg.created_at : 0,
-      message_count: Number(countRow.c || 0)
+      message_count: Number(countRow.c || 0),
+      unread_count: Number(unreadRow.c || 0)
     });
   }
   conversations.sort((a,b) => (b.last_at||0) - (a.last_at||0));
