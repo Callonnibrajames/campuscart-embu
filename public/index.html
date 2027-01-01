@@ -15,6 +15,8 @@
   .brand-box img{height:52px;width:auto;display:block}
   .header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   header button{cursor:pointer;padding:8px 12px;border-radius:8px;border:none;background:#285747;color:#fff;font-weight:600;font-size:13px}
+  .header-cart{background:#1d6fe8 !important;display:flex;align-items:center;gap:6px;font-weight:800 !important}
+  .header-cart .badge-blue{background:#fff;color:#1d6fe8;font-size:12px;font-weight:900;border-radius:12px;padding:2px 8px;margin:0}
   .loc-bar{background:#176448;color:#fff;padding:10px 4%;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
   .loc-bar select{padding:8px 12px;border-radius:8px;border:none;font-weight:700;color:#143e32;background:#fff;font-size:14px}
   .dashboard{width:100%;max-width:1400px;margin:0 auto;padding:12px 0 90px}
@@ -40,6 +42,9 @@
   .circle-label{font-size:11px;font-weight:700;color:#1e352b;line-height:1.2}
 
   .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:8px 4% 14px}
+  .prod-strip{display:flex;gap:12px;overflow-x:auto;padding:6px 4% 10px;-webkit-overflow-scrolling:touch}
+  .prod-strip::-webkit-scrollbar{display:none}
+  .prod-strip .p-card{flex:0 0 155px}
   .p-card{background:#fff;border:1px solid #e2ebe3;border-radius:14px;padding:8px;position:relative;display:flex;flex-direction:column;transition:box-shadow .15s}
   .p-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
   .p-card img{width:100%;height:130px;object-fit:cover;border-radius:10px;background:#eef5ee}
@@ -106,10 +111,17 @@
   .list-item{border-bottom:1px solid #e4ece4;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
   .tabs{display:flex;gap:10px;margin-bottom:12px}
   .tabs button{flex:1}
-  .chat-box{height:200px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
+  .chat-box{height:240px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
+  .chat-bubble{padding:8px 10px;border-radius:10px;margin:6px 0;max-width:85%;word-wrap:break-word;font-size:13px}
+  .chat-bubble.mine{background:#dff5e5;margin-left:auto;text-align:right}
+  .chat-bubble.theirs{background:#eef2ee;margin-right:auto}
+  .chat-bubble .sender{font-size:10px;color:#617267;font-weight:700;display:block}
   .eye-btn{position:relative;margin-top:-38px;margin-left:calc(100% - 48px);margin-bottom:14px;width:38px;background:none;border:none;font-size:18px;cursor:pointer;color:#617267}
   .svc-gallery{display:flex;overflow-x:auto;gap:8px;margin:10px 0;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
   .svc-gallery img{flex:0 0 90%;max-width:640px;height:340px;object-fit:cover;border-radius:12px;scroll-snap-align:start;background:#eef5ee}
+  .incoming-popup{position:fixed;bottom:18px;right:18px;background:#143e32;color:#fff;padding:14px 16px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:9999;max-width:320px;font-size:13px}
+  .incoming-popup b{color:#b7ed87}
+  .incoming-popup button{margin-top:8px;background:#b7ed87;color:#143e32;border:none;padding:7px 12px;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
   @media(max-width:600px){.brand-box img{height:40px}.hero{padding:16px}.service-card{flex:0 0 84%}}
 </style>
 </head>
@@ -140,6 +152,7 @@
   </div>
   <div class="header-right">
     <button id="authBtn" onclick="openAuth()">Sign In / Register</button>
+    <button class="header-cart" onclick="openCart()">🛒 Cart <span id="headerCartCount" class="badge-blue">0</span></button>
     <button onclick="openCustomerCare()">☎️ Care</button>
     <button onclick="openUpdates()">📣 Updates</button>
   </div>
@@ -216,7 +229,7 @@
 
   <div id="productsSection">
     <h2 class="section-title" style="padding:0 4%">Products</h2>
-    <div id="productsGrid" class="prod-grid"></div>
+    <div id="productsGrid"></div>
   </div>
 
   <section class="hero">
@@ -288,7 +301,6 @@ const PRODUCT_KEYWORDS = {
 
 function autoCategorise(name, itemClass, shopCategory){
   const hay = ((name||'') + ' ' + (itemClass||'') + ' ' + (shopCategory||'')).toLowerCase();
-  // Check explicit itemClass / shopCategory first if it's already a product category
   if(itemClass && PRODUCT_CATS.includes(itemClass)) return itemClass;
   if(shopCategory && PRODUCT_CATS.includes(shopCategory)) return shopCategory;
   for (const cat of Object.keys(PRODUCT_KEYWORDS)){
@@ -331,7 +343,6 @@ const CATEGORIES = [
   { name:'Food & Hotels', icon:'🍛', img:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=60' }
 ];
 
-// DEMO PRODUCTS (shown ONLY when database has 0 products; disappear when sellers add real products)
 const DEMO_PRODUCTS = [
   { id: 9001, shop_id: 0, name: 'Men Leather Shoes', price: 2000, description: 'Classic formal shoes', icon: '👞', item_class: 'Men Fashion Designs', auto_cat: 'Men Fashion Designs', photo: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=400&q=60', area: 'Embu Town', shop_category: 'Men Fashion Designs', demo: true },
   { id: 9002, shop_id: 0, name: 'Ladies Summer Dress', price: 1800, description: 'Stylish ladies dress', icon: '👗', item_class: 'Ladies Fashion Designs', auto_cat: 'Ladies Fashion Designs', photo: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=400&q=60', area: 'Embu Town', shop_category: 'Ladies Fashion Designs', demo: true },
@@ -358,6 +369,8 @@ let allShops = [];
 let pendingAdImages = [];
 let lastAdvertSeen = localStorage.getItem('cc_last_advert') || '';
 let productDraft = {};
+let myShops = [];
+let lastMsgId = Number(localStorage.getItem('cc_last_msg_id') || 0);
 
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function money(n){ return 'KSh ' + Number(n||0).toLocaleString('en-KE'); }
@@ -372,6 +385,8 @@ function updateCartBadge(){
   const total = cart.reduce((a,c)=>a+c.qty, 0);
   const badge = document.getElementById('cartBadge');
   if(badge) badge.textContent = total;
+  const h = document.getElementById('headerCartCount');
+  if(h) h.textContent = total;
 }
 
 function confirmExit(){
@@ -400,6 +415,8 @@ function updateAuthUI(){
   const adminMsg = document.getElementById('adminMsgItem');
   if(adminMsg) adminMsg.style.display = (user && user.email === ADMIN_EMAIL) ? 'flex' : 'none';
   if(user) loadMyOrders();
+  if(user && user.email === ADMIN_EMAIL) checkAdminMessages();
+  if(user) loadMyShopsForMessages();
 }
 
 async function api(url, opts = {}){
@@ -470,21 +487,33 @@ async function loadProducts(){
     const d = await api('/api/products');
     const raw = d.products || [];
     if(raw.length > 0){
-      // Real products exist — use ONLY real products (demo products disappear automatically)
       allProducts = raw.map(p => {
         const auto = autoCategorise(p.name, p.item_class, p.shop_category);
         return { ...p, auto_cat: auto };
       });
     } else {
-      // No real products yet — show demo examples until sellers add products
       allProducts = DEMO_PRODUCTS.slice();
     }
     renderProducts();
   }catch(e){
-    // If server fails, still show demos so page isn't empty
     allProducts = DEMO_PRODUCTS.slice();
     renderProducts();
   }
+}
+
+function productCardHTML(p){
+  const catObj = CATEGORIES.find(c => c.name === p.auto_cat) || CATEGORIES[25];
+  const img = p.photo || catObj.img;
+  return `
+    <div class="p-card">
+      ${p.demo ? `<span class="p-demo-badge">Example</span>` : ''}
+      <button class="p-plus" onclick="quickAddCart(${p.shop_id || 0}, ${p.id}, '${esc(p.name)}', ${p.price})">+</button>
+      <img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60'">
+      <div class="p-name">${esc(p.name)}</div>
+      ${p.description ? `<div class="p-desc">${esc(p.description)}</div>` : ''}
+      <div class="p-price">${money(p.price)}</div>
+      <span class="p-cat">${esc(p.auto_cat)}</span>
+    </div>`;
 }
 
 function renderProducts(){
@@ -508,35 +537,35 @@ function renderProducts(){
   const grid = document.getElementById('productsGrid');
   if(!list.length){ grid.innerHTML = '<p class="muted" style="padding:16px 4%">No products yet.</p>'; return; }
 
-  const groups = {};
-  list.forEach(p => {
-    const k = p.auto_cat || 'Electronics';
-    if(!groups[k]) groups[k] = [];
-    groups[k].push(p);
-  });
+  const searching = searchQuery.length > 0 || (currentCategory && currentCategory !== 'SHOP_PRODUCTS_ONLY');
 
-  grid.innerHTML = Object.keys(groups).map(catName => {
-    const catObj = CATEGORIES.find(c => c.name === catName) || CATEGORIES[25];
-    return `
-      <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;padding:8px 0 4px">
-        <h3 style="font-size:16px;color:#143e32">${catObj.icon} ${esc(catName)}</h3>
-        <button class="btn-outline btn-sm" onclick="filterCategory('${esc(catName)}')">See all →</button>
-      </div>
-      ${groups[catName].map(p => {
-        const img = p.photo || catObj.img;
-        return `
-          <div class="p-card">
-            ${p.demo ? `<span class="p-demo-badge">Example</span>` : ''}
-            <button class="p-plus" onclick="quickAddCart(${p.shop_id || 0}, ${p.id}, '${esc(p.name)}', ${p.price})">+</button>
-            <img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60'">
-            <div class="p-name">${esc(p.name)}</div>
-            ${p.description ? `<div class="p-desc">${esc(p.description)}</div>` : ''}
-            <div class="p-price">${money(p.price)}</div>
-            <span class="p-cat">${esc(catName)}</span>
-          </div>`;
-      }).join('')}
-    `;
-  }).join('');
+  if(searching){
+    // GRID form when searching or when a specific category is chosen
+    grid.className = 'prod-grid';
+    grid.innerHTML = list.map(productCardHTML).join('');
+  } else {
+    // HORIZONTAL SCROLL per category on the normal home screen
+    grid.className = '';
+    const groups = {};
+    list.forEach(p => {
+      const k = p.auto_cat || 'Electronics';
+      if(!groups[k]) groups[k] = [];
+      groups[k].push(p);
+    });
+    grid.innerHTML = Object.keys(groups).map(catName => {
+      const catObj = CATEGORIES.find(c => c.name === catName) || CATEGORIES[25];
+      return `
+        <div class="h-section">
+          <div class="h-head">
+            <h3>${catObj.icon} ${esc(catName)}</h3>
+            <button onclick="filterCategory('${esc(catName)}')">See all →</button>
+          </div>
+          <div class="prod-strip">
+            ${groups[catName].map(productCardHTML).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
 }
 
 async function loadShops(){
@@ -965,37 +994,95 @@ async function finishAuth(mode){
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
 
+// -------- CHAT / MESSAGES (two-way, seller + customer) --------
 async function openChat(shopId, shopName, shopCategory){
   if(!user){ closeModal(); openAuth(); return; }
-  if(shopCategory && !PROVIDER_CATS.includes(shopCategory)){
-    alert('Chat is only available for Service Providers.');
-    return;
-  }
   let msgs = [];
   try{ const d = await api('/api/messages/' + shopId); msgs = d.messages || []; }catch(e){}
+  const myName = (user.name || user.email || 'Me');
+  let html = `<div class="chat-box" id="chatBox">`;
+  html += msgs.map(m => {
+    const mine = (m.sender_name||'').includes(myName) || (user.email && (m.sender_name||'').includes(user.email));
+    return `<div class="chat-bubble ${mine?'mine':'theirs'}"><span class="sender">${esc(m.sender_name||'User')}</span>${esc(m.text)}</div>`;
+  }).join('') || '<p class="muted">No messages yet.</p>';
+  html += `</div>`;
+
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Chat: ${esc(shopName||'Provider')}</h2>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
     <p class="muted">📍 Area: ${esc(currentLocation||'Not set')}</p>
-    <div class="chat-box">${msgs.map(m=>`<div style="margin-bottom:6px"><b>${esc(m.sender_name)}:</b> ${esc(m.text)}</div>`).join('') || '<p class="muted">No messages yet.</p>'}</div>
+    ${html}
     <input id="chatInput" placeholder="Type message...">
     <button class="btn" onclick="sendChat(${shopId}, '${esc(shopName||'')}', '${esc(shopCategory||'')}')">Send</button>
     <button class="btn-wa" onclick="sendChatWA('${esc(shopName||'')}')">📲 Send via WhatsApp</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
+  setTimeout(()=>{ const b=document.getElementById('chatBox'); if(b) b.scrollTop=b.scrollHeight; }, 50);
 }
 
 async function sendChat(shopId, shopName, shopCategory){
-  const text = document.getElementById('chatInput').value.trim();
+  const input = document.getElementById('chatInput');
+  const text = input ? input.value.trim() : '';
   if(!text) return;
-  try{ await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text, from_role:'customer' }) }); openChat(shopId, shopName, shopCategory); }catch(e){ alert(e.message); }
+  try{
+    await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text }) });
+    openChat(shopId, shopName, shopCategory);
+  }catch(e){ alert(e.message); }
 }
+
 function sendChatWA(shopName){
   const input = document.getElementById('chatInput');
   const text = input ? input.value.trim() : '';
   if(!text){ alert('Type a message first.'); return; }
   window.open(whatsappLink(CARE_PHONE, 'Campus Cart message to ' + shopName + ': ' + text), '_blank');
+}
+
+async function loadMyShopsForMessages(){
+  if(!user || user.email === ADMIN_EMAIL) return;
+  try{
+    const d = await api('/api/my-shops');
+    myShops = d.shops || [];
+  }catch(e){ myShops = []; }
+}
+
+async function pollMyIncomingMessages(){
+  if(!user || !myShops.length) return;
+  for(const shop of myShops){
+    try{
+      const d = await api('/api/messages/incoming/' + shop.id + '?since=' + lastMsgId);
+      const arr = d.messages || [];
+      if(arr.length){
+        const last = arr[arr.length - 1];
+        lastMsgId = Math.max(lastMsgId, last.id);
+        localStorage.setItem('cc_last_msg_id', String(lastMsgId));
+        const incoming = arr.filter(m => m.from_role !== 'seller');
+        if(incoming.length){
+          const first = incoming[0];
+          popupIncoming(first, shop);
+          const badge = document.getElementById('msgBadge');
+          if(badge){
+            const cur = Number(badge.textContent) || 0;
+            badge.style.display='inline-block';
+            badge.textContent = cur + incoming.length;
+          }
+        }
+      }
+    }catch(e){}
+  }
+}
+
+function popupIncoming(msg, shop){
+  const popup = document.createElement('div');
+  popup.className = 'incoming-popup';
+  popup.innerHTML = `<b>💬 New message for ${esc(shop.name)}</b><br>${esc(msg.sender_name)}: ${esc(msg.text)}<br>
+    <button onclick="openChat(${shop.id}, '${esc(shop.name)}', '${esc(shop.category||'')}'); this.parentElement.remove()">Open & Reply</button>
+    <button style="background:#285747;color:#fff;margin-left:6px" onclick="this.parentElement.remove()">Dismiss</button>`;
+  document.body.appendChild(popup);
+  if('Notification' in window && Notification.permission==='granted'){
+    new Notification('Campus Cart — New message', { body: msg.sender_name + ': ' + msg.text });
+  }
+  setTimeout(()=>popup.remove(), 15000);
 }
 
 function openMessages(){
@@ -1498,9 +1585,15 @@ async function checkAdvertNotifications(){
   }catch(e){}
 }
 
-setInterval(() => { if(!document.getElementById('modalBg').classList.contains('open')) { loadShops(); loadProducts(); checkAdminMessages(); } }, 60000);
+setInterval(() => {
+  if(!document.getElementById('modalBg').classList.contains('open')){
+    loadShops(); loadProducts(); checkAdminMessages(); pollMyIncomingMessages();
+  }
+}, 15000);
 setTimeout(checkAdvertNotifications, 1800);
 setInterval(checkAdvertNotifications, 30000);
+setTimeout(pollMyIncomingMessages, 3000);
+setInterval(pollMyIncomingMessages, 8000);
 
 restoreSession();
 updateAuthUI();
