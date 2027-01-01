@@ -48,6 +48,7 @@
   .p-desc{font-size:11px;color:#617267;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
   .p-price{font-size:14px;font-weight:800;color:#176448;margin-top:auto}
   .p-cat{font-size:10px;color:#176448;font-weight:700;background:#e4f1e0;border-radius:8px;padding:2px 6px;display:inline-block;margin-top:4px;align-self:flex-start}
+  .p-demo-badge{position:absolute;top:10px;left:10px;background:#b7ed87;color:#143e32;font-size:9px;font-weight:800;padding:2px 6px;border-radius:8px}
 
   .service-strip{display:flex;gap:14px;overflow-x:auto;padding:8px 4% 14px;-webkit-overflow-scrolling:touch}
   .service-strip::-webkit-scrollbar{display:none}
@@ -272,8 +273,8 @@ const ITEM_CLASSES = ['Electronics','Furniture','Utensils','Drinks','Ladies Fash
 const PRODUCT_KEYWORDS = {
   'Drinks': ['beer','alcohol','wine','juice','quincha','water','soda','cocktail','whisky','gin','vodka','drink','beverage','energy','milk'],
   'Electronics': ['phone','laptop','tv','charger','cable','earphone','headphone','speaker','camera','tablet','watch','smart','electronic','powerbank','adapter','usb'],
-  'Ladies Fashion Designs': ['ladies','woman','women','dress','wig','blouse','skirt','heels','handbag','lady','female','sneaker','sandal','jewelry','necklace','bracelet'],
-  'Men Fashion Designs': ['men','man','shirt','trouser','suit','tie','belt','shoe','sneaker','sweater','jacket','male','jeans','short','t-shirt'],
+  'Ladies Fashion Designs': ['ladies','woman','women','dress','wig','blouse','skirt','heels','handbag','lady','female','sandal','jewelry','necklace','bracelet'],
+  'Men Fashion Designs': ['men','man','shirt','trouser','suit','tie','belt','shoe','shoes','sneaker','sweater','jacket','male','jeans','short','t-shirt'],
   'Perfumes': ['perfume','fragrance','cologne','oil','attar','spray','scent'],
   'Cereals': ['bean','soya','wheat','maize','rice','flour','cereal','grain','lentil','barley','millet','sorghum','ugali','posho'],
   'Whole Sale Nyanya': ['tomato','nyanya'],
@@ -287,13 +288,14 @@ const PRODUCT_KEYWORDS = {
 
 function autoCategorise(name, itemClass, shopCategory){
   const hay = ((name||'') + ' ' + (itemClass||'') + ' ' + (shopCategory||'')).toLowerCase();
+  // Check explicit itemClass / shopCategory first if it's already a product category
+  if(itemClass && PRODUCT_CATS.includes(itemClass)) return itemClass;
+  if(shopCategory && PRODUCT_CATS.includes(shopCategory)) return shopCategory;
   for (const cat of Object.keys(PRODUCT_KEYWORDS)){
     for (const kw of PRODUCT_KEYWORDS[cat]){
       if(hay.includes(kw)) return cat;
     }
   }
-  if(itemClass && PRODUCT_CATS.includes(itemClass)) return itemClass;
-  if(shopCategory && PRODUCT_CATS.includes(shopCategory)) return shopCategory;
   return 'Electronics';
 }
 
@@ -327,6 +329,18 @@ const CATEGORIES = [
   { name:'Vendors', icon:'🛒', img:'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=60' },
   { name:'Gas Refilling', icon:'🔥', img:'/gas.jpg' },
   { name:'Food & Hotels', icon:'🍛', img:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=60' }
+];
+
+// DEMO PRODUCTS (shown ONLY when database has 0 products; disappear when sellers add real products)
+const DEMO_PRODUCTS = [
+  { id: 9001, shop_id: 0, name: 'Men Leather Shoes', price: 2000, description: 'Classic formal shoes', icon: '👞', item_class: 'Men Fashion Designs', auto_cat: 'Men Fashion Designs', photo: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=400&q=60', area: 'Embu Town', shop_category: 'Men Fashion Designs', demo: true },
+  { id: 9002, shop_id: 0, name: 'Ladies Summer Dress', price: 1800, description: 'Stylish ladies dress', icon: '👗', item_class: 'Ladies Fashion Designs', auto_cat: 'Ladies Fashion Designs', photo: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=400&q=60', area: 'Embu Town', shop_category: 'Ladies Fashion Designs', demo: true },
+  { id: 9003, shop_id: 0, name: 'Fresh Juice 1L', price: 150, description: 'Chilled tropical juice', icon: '🥤', item_class: 'Drinks', auto_cat: 'Drinks', photo: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=400&q=60', area: 'Kangaru', shop_category: 'Drinks', demo: true },
+  { id: 9004, shop_id: 0, name: 'Rice 2kg', price: 280, description: 'Basmati rice', icon: '🍚', item_class: 'Cereals', auto_cat: 'Cereals', photo: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=60', area: 'Kangaru', shop_category: 'Cereals', demo: true },
+  { id: 9005, shop_id: 0, name: 'Beans 1kg', price: 160, description: 'Fresh dry beans', icon: '🫘', item_class: 'Cereals', auto_cat: 'Cereals', photo: 'https://images.unsplash.com/photo-1551462147-37885acc36f1?auto=format&fit=crop&w=400&q=60', area: 'G-Town', shop_category: 'Cereals', demo: true },
+  { id: 9006, shop_id: 0, name: 'Phone Charger', price: 650, description: 'Fast USB charger', icon: '🔌', item_class: 'Electronics', auto_cat: 'Electronics', photo: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=400&q=60', area: 'Embu Town', shop_category: 'Electronics', demo: true },
+  { id: 9007, shop_id: 0, name: 'Perfume 50ml', price: 1200, description: 'Long lasting fragrance', icon: '🧴', item_class: 'Perfumes', auto_cat: 'Perfumes', photo: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=60', area: 'Embu Town', shop_category: 'Perfumes', demo: true },
+  { id: 9008, shop_id: 0, name: 'Men Formal Shirt', price: 1400, description: 'Cotton slim fit shirt', icon: '👔', item_class: 'Men Fashion Designs', auto_cat: 'Men Fashion Designs', photo: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=400&q=60', area: 'G-Town', shop_category: 'Men Fashion Designs', demo: true }
 ];
 
 let token = localStorage.getItem('cc_token') || '';
@@ -454,13 +468,22 @@ function changeLocation(val){ currentLocation = val; localStorage.setItem('cc_lo
 async function loadProducts(){
   try{
     const d = await api('/api/products');
-    allProducts = (d.products || []).map(p => {
-      const auto = autoCategorise(p.name, p.item_class, p.shop_category);
-      return { ...p, auto_cat: auto };
-    });
+    const raw = d.products || [];
+    if(raw.length > 0){
+      // Real products exist — use ONLY real products (demo products disappear automatically)
+      allProducts = raw.map(p => {
+        const auto = autoCategorise(p.name, p.item_class, p.shop_category);
+        return { ...p, auto_cat: auto };
+      });
+    } else {
+      // No real products yet — show demo examples until sellers add products
+      allProducts = DEMO_PRODUCTS.slice();
+    }
     renderProducts();
   }catch(e){
-    document.getElementById('productsGrid').innerHTML = '<p class="muted" style="padding:16px 4%">Cannot load products.</p>';
+    // If server fails, still show demos so page isn't empty
+    allProducts = DEMO_PRODUCTS.slice();
+    renderProducts();
   }
 }
 
@@ -468,12 +491,14 @@ function renderProducts(){
   let list = allProducts.slice();
 
   if(currentCategory === 'SHOP_PRODUCTS_ONLY'){
-    list = list.filter(p => PRODUCT_CATS.includes(p.auto_cat));
+    list = list.filter(p => PRODUCT_CATS.includes(p.auto_cat) || p.demo);
   } else if(currentCategory){
     list = list.filter(p => p.auto_cat === currentCategory || p.shop_category === currentCategory);
   }
 
-  if(currentLocation) list = list.filter(p => (p.area||'').toLowerCase().includes(currentLocation.toLowerCase()));
+  if(currentLocation && !list.every(p => p.demo)){
+    list = list.filter(p => p.demo || (p.area||'').toLowerCase().includes(currentLocation.toLowerCase()));
+  }
   if(searchQuery) list = list.filter(p => [p.name, p.description, p.auto_cat, p.shop_category].join(' ').toLowerCase().includes(searchQuery));
 
   if(sortMode === 'low') list.sort((a,b)=>Number(a.price)-Number(b.price));
@@ -501,6 +526,7 @@ function renderProducts(){
         const img = p.photo || catObj.img;
         return `
           <div class="p-card">
+            ${p.demo ? `<span class="p-demo-badge">Example</span>` : ''}
             <button class="p-plus" onclick="quickAddCart(${p.shop_id || 0}, ${p.id}, '${esc(p.name)}', ${p.price})">+</button>
             <img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.src='https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=60'">
             <div class="p-name">${esc(p.name)}</div>
