@@ -15,46 +15,19 @@ app.use(express.static(path.join(__dirname, 'public')));
 const codes = new Map();
 const ADMIN_EMAIL = 'calvinayisi5@gmail.com';
 
-// Categories the seller/service provider can choose
 const PROVIDER_CATS = [
-  'Order Chapati Mapema',
-  'Order Sukuma Mapema (Sukuma Delivery)',
-  'Boda Boda Riders',
-  'Bike Ride Services',
-  'Taxi Services',
-  'Mama Fua',
-  'Nail Tech Services',
-  'Fundi wa Simu',
-  'Tailor Services',
-  'Gym Services',
-  'Salon Services',
-  'Barber Services',
-  'Laundry Services',
-  'Printing Services',
-  'Gas Refilling',
-  'Photographing',
-  'Food & Hotels',
-  'Full Chicken'
+  'Order Chapati Mapema','Order Sukuma Mapema (Sukuma Delivery)','Boda Boda Riders',
+  'Bike Ride Services','Taxi Services','Mama Fua','Nail Tech Services','Fundi wa Simu',
+  'Tailor Services','Gym Services','Salon Services','Barber Services','Laundry Services',
+  'Printing Services','Gas Refilling','Photographing','Food & Hotels','Full Chicken'
 ];
 const PRODUCT_CATS = [
-  'Drinks',
-  'Electronics',
-  'Ladies Fashion Designs',
-  'Men Fashion Designs',
-  'Perfumes',
-  'Cereals',
-  'Whole Sale Nyanya',
-  'Mayai Tray',
-  'Vendors',
-  'Cosmetics',
-  'Second-hand Items',
-  'Electronics Shops',
-  'Perfume Refillers'
+  'Drinks','Electronics','Ladies Fashion Designs','Men Fashion Designs',
+  'Perfumes','Cereals','Whole Sale Nyanya','Mayai Tray','Vendors',
+  'Cosmetics','Second-hand Items','Electronics Shops','Perfume Refillers'
 ];
 
-function sellerFeeFor(category){
-  return PROVIDER_CATS.includes(category) ? 299 : 499;
-}
+function sellerFeeFor(category){ return PROVIDER_CATS.includes(category) ? 299 : 499; }
 
 function commissionFor(amount){
   const n = Number(amount || 0);
@@ -223,16 +196,16 @@ app.delete('/api/products/:id', auth, async (req, res) => {
   res.json({ success: true });
 });
 
+// FIXED: products endpoint returns ALL products from approved shops, no expires_at filter dropping new items
 app.get('/api/products', async (req, res) => {
-  const now = Date.now();
   const products = await getAll(`
     SELECT p.id, p.shop_id, p.name, p.price, p.description, p.icon, p.item_class, p.photo,
-           s.name AS shop_name, s.area, s.category AS shop_category, s.expires_at
+           s.name AS shop_name, s.area, s.category AS shop_category, s.expires_at, s.photo AS shop_photo
     FROM products p JOIN shops s ON s.id = p.shop_id
     WHERE s.status='approved'
     ORDER BY p.id DESC
   `);
-  res.json({ products: products.filter(p => !p.expires_at || Number(p.expires_at) > now) });
+  res.json({ products });
 });
 
 app.post('/api/orders', auth, async (req, res) => {
