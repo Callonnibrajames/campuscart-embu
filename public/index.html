@@ -39,7 +39,6 @@
   .circle-item.active .circle-img{border-color:#176448;box-shadow:0 0 0 2px #b7ed87}
   .circle-label{font-size:11px;font-weight:700;color:#1e352b;line-height:1.2}
 
-  /* JUMIA-STYLE PRODUCT GRID */
   .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:8px 4% 14px}
   .p-card{background:#fff;border:1px solid #e2ebe3;border-radius:14px;padding:8px;position:relative;display:flex;flex-direction:column;transition:box-shadow .15s}
   .p-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
@@ -50,7 +49,6 @@
   .p-price{font-size:14px;font-weight:800;color:#176448;margin-top:auto}
   .p-cat{font-size:10px;color:#176448;font-weight:700;background:#e4f1e0;border-radius:8px;padding:2px 6px;display:inline-block;margin-top:4px;align-self:flex-start}
 
-  /* HALF-SCREEN SERVICES */
   .service-strip{display:flex;gap:14px;overflow-x:auto;padding:8px 4% 14px;-webkit-overflow-scrolling:touch}
   .service-strip::-webkit-scrollbar{display:none}
   .service-card{flex:0 0 60%;max-width:520px;min-width:280px;background:#fff;border:1px solid #e2ebe3;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
@@ -63,7 +61,6 @@
   .service-vertical .service-card{flex:0 0 auto;max-width:100%;width:100%}
   .svc-tag{display:inline-block;background:#e4f1e0;color:#225738;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:800;margin-bottom:4px}
 
-  /* FULL-SCREEN PROMOTIONS */
   .promo-full{width:100%;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;color:#fff}
   .promo-full.sukuma{background:linear-gradient(120deg,#1c7a3b,#0e5c2a)}
   .promo-full.chapati{background:linear-gradient(120deg,#8a5a1c,#5c3a0e)}
@@ -171,7 +168,6 @@
 
 <main class="dashboard">
 
-  <!-- PROMOTIONS: full-screen Sukuma / Chapati / Chips / Meat -->
   <section class="promo-full sukuma" id="promoSukuma">
     <h2>🥬 FREE SUKUMA WIKI DELIVERY</h2>
     <p>Order Sukuma Wiki from <b>6:00 to 7:30</b> → delivered to your door <b>before 8:00</b>.<br>
@@ -204,7 +200,6 @@
     </div>
   </div>
 
-  <!-- Dashboard border nav: Shop Products + service categories -->
   <div class="border-nav" id="borderNav"></div>
 
   <div class="filter-row">
@@ -267,14 +262,13 @@ const SERVICE_CATS = [
   'Gym Services','Gas Refilling','Photographing','Bike Ride Services',
   'Order Chapati Mapema','Order Sukuma Mapema (Sukuma Delivery)'
 ];
-// SHOP PRODUCTS are those NOT in SERVICE_CATS
 const PRODUCT_CATS = [
   'Drinks','Electronics','Ladies Fashion Designs','Men Fashion Designs',
   'Perfumes','Cereals','Whole Sale Nyanya','Mayai Tray','Vendors',
   'Cosmetics','Second-hand Items','Electronics Shops','Perfume Refillers'
 ];
+const ITEM_CLASSES = ['Electronics','Furniture','Utensils','Drinks','Ladies Fashion Designs','Men Fashion Designs','Perfumes','Cereals','Others'];
 
-// Auto-categorise products by keywords in their name / item_class
 const PRODUCT_KEYWORDS = {
   'Drinks': ['beer','alcohol','wine','juice','quincha','water','soda','cocktail','whisky','gin','vodka','drink','beverage','energy','milk'],
   'Electronics': ['phone','laptop','tv','charger','cable','earphone','headphone','speaker','camera','tablet','watch','smart','electronic','powerbank','adapter','usb'],
@@ -298,10 +292,9 @@ function autoCategorise(name, itemClass, shopCategory){
       if(hay.includes(kw)) return cat;
     }
   }
-  // fallback
   if(itemClass && PRODUCT_CATS.includes(itemClass)) return itemClass;
   if(shopCategory && PRODUCT_CATS.includes(shopCategory)) return shopCategory;
-  return 'Electronics'; // default fallback
+  return 'Electronics';
 }
 
 const CATEGORIES = [
@@ -358,7 +351,7 @@ function showModal(html){ document.getElementById('modalContent').innerHTML = ht
 function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
 function toggleMenu(){ document.getElementById('sideMenu').classList.toggle('open'); document.getElementById('sideOverlay').classList.toggle('open'); }
 function whatsappLink(phone, text){ return 'https://wa.me/' + String(phone||'').replace(/[^0-9]/g,'') + '?text=' + encodeURIComponent(text); }
-function goHome(){ closeModal(); document.getElementById('updatesSection').style.display='none'; document.getElementById('shopsSection').style.display='block'; document.getElementById('productsSection').style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
+function goHome(){ closeModal(); document.getElementById('updatesSection').style.display='none'; document.getElementById('shopsSection').style.display='block'; document.getElementById('productsSection').style.display='block'; document.getElementById('servicesSection').style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
 
 function saveCart(){ localStorage.setItem('cc_cart', JSON.stringify(cart)); updateCartBadge(); }
 function updateCartBadge(){
@@ -421,7 +414,6 @@ function filterSearch(val){ searchQuery = String(val||'').toLowerCase().trim(); 
 function sortProducts(val){ sortMode = val; renderProducts(); }
 
 function renderCategories(){
-  // top category strip = products categories + services
   document.getElementById('catStrip').innerHTML = `
     <div class="circle-item ${!currentCategory?'active':''}" onclick="filterCategory('')">
       <img class="circle-img" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=200&q=60" alt="All">
@@ -436,7 +428,7 @@ function renderCategories(){
 
 function renderBorderNav(){
   document.getElementById('borderNav').innerHTML = `
-    <button class="border-btn ${currentCategory==='__SHOP_PRODUCTS__'?'active':''}" onclick="filterCategory('__SHOP_PRODUCTS__')">🛍️ Shop Products</button>
+    <button class="border-btn ${currentCategory==='SHOP_PRODUCTS_ONLY'?'active':''}" onclick="filterCategory('__SHOP_PRODUCTS__')">🛍️ Shop Products</button>
     ${SERVICE_CATS.map(s => `<button class="border-btn ${currentCategory===s?'active':''}" onclick="filterCategory('${esc(s)}')">${esc(s)}</button>`).join('')}
   `;
 }
@@ -449,10 +441,14 @@ function chooseCategory(name){
 }
 
 function filterCategory(name){
-  currentCategory = (name === '__SHOP_PRODUCTS__') ? '' : name;
-  if(name === '__SHOP_PRODUCTS__'){ currentCategory = 'SHOP_PRODUCTS_ONLY'; }
+  if(name === '__SHOP_PRODUCTS__'){
+    currentCategory = 'SHOP_PRODUCTS_ONLY';
+  } else {
+    currentCategory = name;
+  }
   renderCategories(); renderBorderNav(); renderProducts(); renderShops(); renderServices();
 }
+
 function changeLocation(val){ currentLocation = val; localStorage.setItem('cc_loc', val); renderProducts(); renderShops(); renderServices(); }
 
 async function loadProducts(){
@@ -471,9 +467,7 @@ async function loadProducts(){
 function renderProducts(){
   let list = allProducts.slice();
 
-  // Filter by category
   if(currentCategory === 'SHOP_PRODUCTS_ONLY'){
-    // only show products whose auto_cat is a SHOP product category
     list = list.filter(p => PRODUCT_CATS.includes(p.auto_cat));
   } else if(currentCategory){
     list = list.filter(p => p.auto_cat === currentCategory || p.shop_category === currentCategory);
@@ -489,7 +483,6 @@ function renderProducts(){
   const grid = document.getElementById('productsGrid');
   if(!list.length){ grid.innerHTML = '<p class="muted" style="padding:16px 4%">No products yet.</p>'; return; }
 
-  // Group by auto_cat (Jumia style rows by category)
   const groups = {};
   list.forEach(p => {
     const k = p.auto_cat || 'Electronics';
@@ -531,7 +524,6 @@ async function loadShops(){
   }
 }
 
-// ------------- SERVICES (half-screen, horizontal per category) -------------
 function renderServices(){
   const wrap = document.getElementById('servicesWrap');
   let list = allShops.filter(s => SERVICE_CATS.includes(s.category));
@@ -540,7 +532,6 @@ function renderServices(){
 
   if(!list.length){ wrap.innerHTML = '<p class="muted" style="padding:16px 4%">No services yet.</p>'; return; }
 
-  // Group by category
   const groups = {};
   list.forEach(s => { if(!groups[s.category]) groups[s.category] = []; groups[s.category].push(s); });
 
@@ -580,7 +571,6 @@ function renderServices(){
 }
 
 async function openService(shopName, shopId, cat, area){
-  // Fetch the shop + products (for image gallery)
   let photos = [];
   try{
     const d = await api('/api/shops/' + shopId);
