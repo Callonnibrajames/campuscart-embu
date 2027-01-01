@@ -388,6 +388,11 @@ function updateCartBadge(){
   const h = document.getElementById('headerCartCount');
   if(h) h.textContent = total;
 }
+function updateUnreadBadge(n){
+  const b = document.getElementById('msgBadge');
+  if(!b) return;
+  if(n>0){ b.style.display='inline-block'; b.textContent=n; } else { b.style.display='none'; }
+}
 
 function confirmExit(){
   if(confirm('Are you sure you want to exit Campus Cart?')){
@@ -540,11 +545,9 @@ function renderProducts(){
   const searching = searchQuery.length > 0 || (currentCategory && currentCategory !== 'SHOP_PRODUCTS_ONLY');
 
   if(searching){
-    // GRID form when searching or when a specific category is chosen
     grid.className = 'prod-grid';
     grid.innerHTML = list.map(productCardHTML).join('');
   } else {
-    // HORIZONTAL SCROLL per category on the normal home screen
     grid.className = '';
     const groups = {};
     list.forEach(p => {
@@ -994,7 +997,6 @@ async function finishAuth(mode){
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
 
-// -------- CHAT / MESSAGES (two-way, seller + customer) --------
 async function openChat(shopId, shopName, shopCategory){
   if(!user){ closeModal(); openAuth(); return; }
   let msgs = [];
@@ -1085,15 +1087,42 @@ function popupIncoming(msg, shop){
   setTimeout(()=>popup.remove(), 15000);
 }
 
-function openMessages(){
+async function openMessages(){
   if(!user){ openAuth(); return; }
+  let convs = [];
+  try{ const d = await api('/api/my-conversations'); convs = d.conversations || []; }catch(e){ convs = []; }
+  if(!convs.length){
+    showModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">Messages & Chats</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
+      </div>
+      <p class="muted">No conversations yet. Find a service provider on the dashboard and tap 💬 Chat to start a conversation.</p>
+      <button class="btn btn-outline" onclick="closeModal(); goHome()">⬅ Back to Dashboard</button>`);
+    return;
+  }
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Messages & Chats</h2>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
-    <p class="muted">Select a Service Provider on the dashboard to chat directly.</p>
+    <p class="muted">Your conversations — tap one to open chat and reply</p>
+    <div style="margin:10px 0">
+      ${convs.map(c => `
+        <div class="list-item" onclick="openChat(${c.shop_id}, '${esc(c.shop_name)}', '${esc(c.shop_category||'')}')" style="cursor:pointer">
+          <div style="flex:1;min-width:0">
+            <b>${esc(c.shop_name)}</b> ${c.is_owner ? '<span class="tag" style="margin-left:6px">Your Shop</span>' : ''}
+            <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last_sender||'')}: ${esc((c.last_message||'').slice(0,60))}</div>
+            <div class="muted" style="font-size:11px">${esc(c.shop_category||'')} · ${esc(c.shop_area||'')}</div>
+          </div>
+          <div style="text-align:right">
+            <span class="badge-blue" style="display:inline-block">${c.message_count}</span>
+            <div class="muted" style="font-size:11px;margin-top:4px">💬 Open</div>
+          </div>
+        </div>`).join('')}
+    </div>
     <button class="btn btn-outline" onclick="closeModal(); goHome()">⬅ Back to Dashboard</button>`);
+  updateUnreadBadge(0);
 }
 
 function openNotifications(){

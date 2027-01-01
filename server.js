@@ -285,6 +285,43 @@ app.post('/api/messages', auth, async (req, res) => {
   res.json({ success: true, message_id: id });
 });
 
+app.get('/api/my-conversations', auth, async (req, res) => {
+  const email = req.user.email;
+  const isAdmin = email === ADMIN_EMAIL;
+  const myShops = await getAll('SELECT id, name, category, area FROM shops WHERE owner_id = $1', [req.user.id]);
+  const myName = (req.user.name || '').trim();
+  const sentShops = await getAll(
+    "SELECT DISTINCT shop_id FROM messages WHERE sender_name LIKE $1 OR sender_name LIKE $2",
+    ['%' + email + '%', '%' + (myName || '__never__') + '%']
+  );
+  const shopIds = new Set(myShops.map(s => s.id));
+  sentShops.forEach(r => shopIds.add(r.shop_id));
+  if (isAdmin) {
+    const allShops = await getAll('SELECT id FROM shops');
+    allShops.forEach(s => shopIds.add(s.id));
+  }
+  const conversations = [];
+  for (const shopId of shopIds) {
+    const shop = await getOne('SELECT id, name, category, area, owner_id, photo FROM shops WHERE id = $1', [shopId]);
+    if (!shop) continue;
+    const lastMsg = await getOne('SELECT * FROM messages WHERE shop_id = $1 ORDER BY id DESC LIMIT 1', [shopId]);
+    const countRow = await getOne('SELECT COUNT(*) c FROM messages WHERE shop_id = $1', [shopId]);
+    conversations.push({
+      shop_id: shop.id,
+      shop_name: shop.name,
+      shop_category: shop.category,
+      shop_area: shop.area,
+      is_owner: shop.owner_id === req.user.id,
+      last_message: lastMsg ? lastMsg.text : '',
+      last_sender: lastMsg ? lastMsg.sender_name : '',
+      last_at: lastMsg ? lastMsg.created_at : 0,
+      message_count: Number(countRow.c || 0)
+    });
+  }
+  conversations.sort((a,b) => (b.last_at||0) - (a.last_at||0));
+  res.json({ conversations });
+});
+
 app.get('/api/admin/messages', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   res.json({ messages: await getAll('SELECT * FROM admin_messages ORDER BY id DESC LIMIT 200') });
