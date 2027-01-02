@@ -387,8 +387,15 @@ async function api(url, opts = {}){
   opts.headers = { ...(opts.headers||{}), 'Content-Type': 'application/json' };
   if(token) opts.headers['Authorization'] = 'Bearer ' + token;
   const r = await fetch(url, opts);
-  const d = await r.json();
-  if(r.status === 401 && token){ token=''; user=null; localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user'); updateAuthUI(); }
+  const text = await r.text();
+  let d;
+  try { d = JSON.parse(text); }
+  catch(e) { throw new Error('Server error: ' + text.slice(0, 120)); }
+  if(r.status === 401 && token){
+    token=''; user=null;
+    localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user');
+    updateAuthUI();
+  }
   if(!r.ok) throw new Error(d.error || 'Request failed');
   return d;
 }
@@ -1200,11 +1207,15 @@ async function deleteProduct(id){
 async function openAdmin(){
   if(!user){ openAuth(); return; }
   if(user.email !== ADMIN_EMAIL){ alert('Admin access is restricted to Calvin only.'); return; }
+  let stats = { totalUsers:0, totalSellers:0, totalCustomers:0, totalShops:0, totalOrders:0 };
+  let d = { payments: [] };
+  let sres = { shops: [] };
+  let ures = { users: [] };
+  try { stats = await api('/api/admin/stats'); } catch(e){ console.warn('stats', e); }
+  try { d = await api('/api/admin/payments'); } catch(e){ console.warn('payments', e); }
+  try { sres = await api('/api/admin/shops'); } catch(e){ console.warn('shops', e); }
+  try { ures = await api('/api/admin/users'); } catch(e){ console.warn('users', e); }
   try{
-    const stats = await api('/api/admin/stats');
-    const d = await api('/api/admin/payments');
-    const sres = await api('/api/admin/shops');
-    const ures = await api('/api/admin/users');
     showModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 style="margin:0">Admin Dashboard</h2>
@@ -1250,7 +1261,7 @@ async function openAdmin(){
       <textarea id="bcastText" rows="3" placeholder="Type message..."></textarea>
       <button class="btn" onclick="sendBroadcast()">Send Broadcast</button>
       <button class="btn btn-outline" style="margin-top:12px" onclick="closeModal()">⬅ Back</button>`);
-  }catch(e){ alert('Admin stats error: ' + e.message); }
+  }catch(e){ alert('Admin error: ' + e.message); }
 }
 
 async function sendBroadcast(){
