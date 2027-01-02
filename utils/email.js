@@ -1,29 +1,45 @@
-async function sendCodeEmail(to, subject, code) {
-  if (!process.env.BREVO_API_KEY || process.env.BREVO_API_KEY.includes('your_brevo')) {
-    console.log('DEV MODE code for', to, ':', code);
-    return { devMode: true };
+const nodemailer = require('nodemailer');
+
+function makeTransporter(){
+  if(process.env.BREVO_API_KEY){
+    // Use Brevo SMTP relay
+    return nodemailer.createTransport({
+      host: 'smtp-relay.brevo.com',
+      port: 587,
+      secure: false,
+      auth: { user: process.env.BREVO_SENDER || process.env.EMAIL_USER, pass: process.env.BREVO_API_KEY }
+    });
   }
-
-  const senderEmail = process.env.BREVO_SENDER || 'calvinayisi5@gmail.com';
-
-  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-    method: 'POST',
-    headers: {
-      'accept': 'application/json',
-      'api-key': process.env.BREVO_API_KEY,
-      'content-type': 'application/json'
-    },
-    body: JSON.stringify({
-      sender: { name: 'CampusCart Embu', email: senderEmail },
-      to: [{ email: to }],
-      subject: subject,
-      htmlContent: '<div style="font-family:sans-serif;padding:20px"><h2 style="color:#176448">CampusCart Embu</h2><p>Your verification code is:</p><h1 style="letter-spacing:8px;color:#176448">' + code + '</h1><p>Valid for 10 minutes.</p></div>'
-    })
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS }
   });
-
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Brevo email failed');
-  return { sent: true };
 }
 
-module.exports = { sendCodeEmail };
+async function sendCodeEmail(to, subject, code){
+  if(!process.env.EMAIL_USER && !process.env.BREVO_API_KEY){
+    return { devMode: true };
+  }
+  const t = makeTransporter();
+  await t.sendMail({
+    from: process.env.BREVO_SENDER || process.env.EMAIL_USER,
+    to,
+    subject,
+    text: `Your Campus Cart code is ${code}. It expires in 10 minutes.`
+  });
+  return { devMode: false };
+}
+
+async function sendCustomerCareEmail(fromEmail, fromName, message, type){
+  const CARE_EMAIL = 'calvi3944@gmail.com';
+  const t = makeTransporter();
+  await t.sendMail({
+    from: process.env.BREVO_SENDER || process.env.EMAIL_USER,
+    to: CARE_EMAIL,
+    replyTo: fromEmail || undefined,
+    subject: `Campus Cart ${type || 'Customer Care'} — from ${fromName || fromEmail}`,
+    text: `From: ${fromName || ''} <${fromEmail || ''}>\nType: ${type || 'customer'}\n\n${message}`
+  });
+}
+
+module.exports = { sendCodeEmail, sendCustomerCareEmail };

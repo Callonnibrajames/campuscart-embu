@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Cart — Updates & Adverts</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:#f4f7f4;color:#1e352b}
+  header{background:#143e32;color:#fff;padding:12px 4%;display:flex;align-items:center;justify-content:space-between}
+  header a{color:#b7ed87;text-decoration:none;font-weight:700}
+  .wrap{max-width:900px;margin:0 auto;padding:16px}
+  h1{font-size:22px;color:#143e32;margin-bottom:12px}
+  .card{background:#fff;border:1px solid #dce6dd;border-radius:14px;margin-bottom:18px;overflow:hidden}
+  .gallery{display:flex;overflow-x:auto;gap:8px;padding:8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+  .gallery img{flex:0 0 80%;max-width:520px;height:300px;object-fit:cover;border-radius:10px;scroll-snap-align:start;background:#eef5ee}
+  .body{padding:12px}
+  .tag{display:inline-block;background:#e4f1e0;color:#225738;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:800;margin-bottom:6px}
+  h3{font-size:16px;margin:4px 0 6px}
+  .muted{color:#617267;font-size:12px}
+  .btn{background:#176448;color:#fff;border:none;padding:10px 14px;border-radius:9px;cursor:pointer;font-weight:700;width:100%;margin-top:8px;font-size:14px}
+  .btn-outline{background:#fff;color:#176448;border:1.5px solid #176448}
+  .btn-wa{background:#25D366;color:#fff;border:none;padding:9px 14px;border-radius:9px;cursor:pointer;font-weight:700;width:100%;margin-top:8px;font-size:14px}
+  .notice{background:#fff3d6;border:1px solid #ebd8a5;padding:10px;border-radius:8px;font-size:13px;margin:10px 0}
+  input,select,textarea{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #c8d6ca;border-radius:8px;font:inherit}
+  label{font-size:13px;font-weight:700;display:block}
+  .modal-bg{position:fixed;inset:0;background:rgba(10,30,20,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:300}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;max-width:600px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:20px}
+  .celebrate{text-align:center;padding:20px;font-size:44px}
+  .celebrate p{font-size:15px;color:#143e32;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div><b>Campus Cart</b> — Updates & Adverts</div>
+  <a href="/">← Back to Website</a>
+</header>
+<div class="wrap">
+  <h1>Updates & Advertisements</h1>
+  <button class="btn" onclick="openPostAd()" style="margin-bottom:16px">📣 Post / Advertise Now</button>
+  <div id="advertsList"></div>
+</div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalContent"></div></div>
+
+<script>
+const token = localStorage.getItem('cc_token') || '';
+let user = null;
+try { user = JSON.parse(localStorage.getItem('cc_user') || 'null'); } catch {}
+let pendingAdImages = [];
+const LOCATIONS = ['Kangaru','Kingdom','G-Town','Gakwe Gori','Njukiri','Kayole','Level 5','Koimugo','Embu Town','Iveche','Mutunduri','Leaders','Bagik','Kamiu','Spring Valley'];
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n){ return 'KSh ' + Number(n||0).toLocaleString('en-KE'); }
+function showModal(html){ document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBg').classList.add('open'); }
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+
+async function api(url, opts = {}){
+  opts.headers = { ...(opts.headers||{}), 'Content-Type': 'application/json' };
+  if(token) opts.headers['Authorization'] = 'Bearer ' + token;
+  const r = await fetch(url, opts);
+  const text = await r.text();
+  let d; try { d = JSON.parse(text); } catch(e) { throw new Error('Server error: ' + text.slice(0,120)); }
+  if(!r.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
+
+async function loadAdverts(){
+  try{
+    const d = await api('/api/adverts');
+    const list = d.adverts || [];
+    if(!list.length){ document.getElementById('advertsList').innerHTML = '<p class="muted">No approved adverts yet.</p>'; return; }
+    const groups = {};
+    list.forEach(ad => {
+      const g = ad.group_name || 'Others';
+      if(!groups[g]) groups[g]=[];
+      let imgs=[]; try { imgs = ad.images ? JSON.parse(ad.images) : (ad.image ? [ad.image] : []); } catch(e){ imgs = ad.image ? [ad.image] : []; }
+      groups[g].push({ id: ad.id, title: ad.name, text: ad.text, area: ad.area, package_name: ad.package_name, user_email: ad.user_email, images: imgs });
+    });
+    document.getElementById('advertsList').innerHTML = Object.keys(groups).map(g => `
+      <h3 style="margin:16px 0 8px">📌 ${esc(g)}</h3>
+      ${groups[g].map(a => {
+        const imgs = a.images && a.images.length ? a.images : [];
+        const isMine = user && user.email === a.user_email;
+        return `
+          <div class="card">
+            <div class="gallery">${imgs.map(im => `<img src="${esc(im)}" alt="">`).join('')}</div>
+            <div class="body">
+              <span class="tag">${esc(a.package_name||'Basic')}</span>
+              <h3>${esc(a.title)}</h3>
+              <div class="muted">📍 ${esc(a.area)}</div>
+              <p style="margin:8px 0">${esc(a.text)}</p>
+              ${isMine ? `<button class="btn btn-outline" onclick="deleteAdvert(${a.id}, '${esc(a.package_name||'')}')">Remove Advert</button>` : ''}
+            </div>
+          </div>`;
+      }).join('')}
+    `).join('');
+  }catch(e){ document.getElementById('advertsList').innerHTML = '<p class="muted">'+esc(e.message)+'</p>'; }
+}
+
+function openPostAd(){
+  if(!user){ alert('Please sign in first.'); window.open('/','_blank'); return; }
+  pendingAdImages = [];
+  showModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0">Post an Advert</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
+    </div>
+    <label>Advert Category</label>
+    <select id="adGroup">
+      <option>Fashion & Design</option><option>Bars & Restaurants</option>
+      <option>Soccer Events</option><option>Public Functions</option>
+      <option>Electronics</option><option>Furniture</option>
+      <option>Utensils</option><option>Others</option>
+    </select>
+    <label>Business / Hotel Name</label><input id="adName" value="${esc(user.name||'')}">
+    <label>Advert Description</label>
+    <textarea id="adText" rows="4" placeholder="Describe your business..."></textarea>
+    <label>Choose Package</label>
+    <select id="adPackage">
+      <option value="499|6|6 Days|Basic">Basic — 6 days — KES 499</option>
+      <option value="1399|15|15 Days|Standard">Standard — half month — KES 1,399</option>
+      <option value="1999|30|30 Days|Premium">Premium / Advanced — full month — KES 1,999</option>
+    </select>
+    <label>Location Area</label><select id="adArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
+    <label>Advert Pictures (max 5)</label>
+    <input type="file" id="adImgFiles" accept="image/*" multiple onchange="previewAdImages(event)">
+    <div id="adPreview"></div>
+    <button class="btn" onclick="submitAdvert()">Submit & Pay via M-Pesa</button>
+    <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
+}
+
+function previewAdImages(ev){
+  pendingAdImages = [];
+  const files = Array.from(ev.target.files || []).slice(0,5);
+  if(!files.length) return;
+  files.forEach(file => {
+    const r = new FileReader();
+    r.onload = e => {
+      pendingAdImages.push(e.target.result);
+      document.getElementById('adPreview').innerHTML = pendingAdImages.map(im => `<img src="${im}" style="width:90px;height:70px;object-fit:cover;border-radius:8px;margin:4px">`).join('');
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+async function submitAdvert(){
+  const name = document.getElementById('adName').value.trim();
+  const text = document.getElementById('adText').value.trim();
+  const pkg = document.getElementById('adPackage').value.split('|');
+  if(!name || !text){ alert('Enter business name and advert text.'); return; }
+  const ref = 'AD_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+  try{
+    const d = await api('/api/adverts', { method:'POST', body: JSON.stringify({
+      name, text,
+      group_name: document.getElementById('adGroup').value,
+      area: document.getElementById('adArea').value,
+      package_name: pkg[3], days: Number(pkg[1]), amount: Number(pkg[0]),
+      images: pendingAdImages, image: pendingAdImages[0] || '', reference: ref
+    })});
+    showModal(`
+      <h2>Pay for Advert — ${money(Number(pkg[0]))}</h2>
+      <div class="notice">An M-Pesa prompt will be sent to your phone. Enter your PIN to complete.</div>
+      <label>M-Pesa Phone</label>
+      <input id="adPhone" placeholder="07XXXXXXXX">
+      <button class="btn" onclick="payAdvert(${d.advert_id})">Send M-Pesa Prompt</button>
+      <button class="btn btn-outline" onclick="closeModal(); loadAdverts();">⬅ Pay Later</button>`);
+  }catch(e){ alert(e.message); }
+}
+
+async function payAdvert(id){
+  const phone = document.getElementById('adPhone').value.trim();
+  if(!phone){ alert('Enter phone'); return; }
+  try{
+    const d = await api('/api/adverts/' + id + '/pay', { method:'POST', body: JSON.stringify({ phone }) });
+    showModal(`
+      <div class="celebrate">🌺🌸🌼🌷💐</div>
+      <h2 style="text-align:center">Congratulations!</h2>
+      <p style="text-align:center">Your advert is live! Reference: ${esc(d.reference)}</p>
+      <button class="btn" onclick="closeModal(); loadAdverts();">Done</button>`);
+  }catch(e){ alert(e.message); }
+}
+
+async function deleteAdvert(id, pkg){
+  if(!confirm('Remove this advert?')) return;
+  try{
+    await api('/api/adverts/' + id, { method:'DELETE' });
+    alert('Advert removed'); loadAdverts();
+  }catch(e){ alert(e.message); }
+}
+
+loadAdverts();
+</script>
+</body>
+</html>
