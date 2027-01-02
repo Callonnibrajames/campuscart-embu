@@ -8,40 +8,53 @@ const { initDb, run, getOne, getAll } = require('./db');
 const { sendCodeEmail } = require('./utils/email');
 
 const app = express();
-app.use(express.json({ limit: '20mb' }));
+app.use(express.json({ limit: '30mb' }));
 app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const codes = new Map();
 const ADMIN_EMAIL = 'calvinayisi5@gmail.com';
+const PROVIDER_EMAIL = 'calvi3944@gmail.com';
 
-const PROVIDER_CATS = [
-  'Order Chapati Mapema','Order Sukuma Mapema (Sukuma Delivery)','Boda Boda Riders',
-  'Bike Ride Services','Taxi Services','Mama Fua','Nail Tech Services','Fundi wa Simu',
-  'Tailor Services','Gym Services','Salon Services','Barber Services','Laundry Services',
-  'Printing Services','Gas Refilling','Photographing','Food & Hotels','Full Chicken'
+const CATEGORY_GROUPS = {
+  'FOOD & GROCERIES': [
+    'Mini Supermarket / Shop Services','Grocery Services','Mama Mboga Services',
+    'Fruit Services','Cereal Services','Egg Services','Butchery Services',
+    'Poultry Services','Ice Cream Services'
+  ],
+  'FOOD & DRINKS / EATING OUT': [
+    'Hotel Services','Bar and Restaurant Services','Mama Mboga Services',
+    'Food Chain Chicken Services','Liquor Store Services'
+  ],
+  'BEAUTY & FASHION': [
+    'Salon Services','Barber Services','Cosmetic Services','Boutique Services',
+    'Ladies Fashion Shop','Men Fashion Services'
+  ],
+  'TRANSPORT': [
+    'Boda Boda Services','Taxi Services','Bicycle Riding Services'
+  ],
+  'HOME & DAILY SERVICES': [
+    'Laundry Services','Gas Refilling Services','Second Hand Items Services',
+    'House Re-renting Services'
+  ],
+  'HEALTH & WELLNESS': [
+    'Gym Services','Chemist Services'
+  ],
+  'INDIVIDUAL SERVICES': [
+    'Photography Services','Perfume Refuelers','Nail Tech Services','Mama Fua Services'
+  ],
+  'CREATIVITY & OTHERS': [
+    'Pool Services','Printing Services','Electronic Services',
+    'MIRA Services','Professional Services'
+  ]
+};
+const ALL_SERVICE_CATS = Object.values(CATEGORY_GROUPS).flat();
+const CHEAP_CATS = [
+  'Boda Boda Services','Mama Fua Services','Nail Tech Services',
+  'Mama Mboga Services','Fruit Services','Chapati Services','Perfume Refuelers'
 ];
-const PRODUCT_CATS = [
-  'Drinks','Electronics','Ladies Fashion Designs','Men Fashion Designs',
-  'Perfumes','Cereals','Whole Sale Nyanya','Mayai Tray','Vendors',
-  'Cosmetics','Second-hand Items','Electronics Shops','Perfume Refillers'
-];
 
-function sellerFeeFor(category){ return PROVIDER_CATS.includes(category) ? 299 : 499; }
-
-function commissionFor(amount){
-  const n = Number(amount || 0);
-  if (n >= 2000) return Math.round(n * 0.05);
-  if (n >= 1000) return 50;
-  if (n >= 800) return 40;
-  if (n >= 500) return 35;
-  if (n >= 350) return 20;
-  if (n >= 150) return 15;
-  if (n >= 100) return 12;
-  if (n >= 50) return 10;
-  if (n >= 10) return 5;
-  return 0;
-}
+function sellerFeeFor(category){ return CHEAP_CATS.includes(category) ? 199 : 299; }
 
 function auth(req, res, next) {
   const h = req.headers.authorization || '';
@@ -52,9 +65,11 @@ function auth(req, res, next) {
 }
 
 app.get('/api/health', (_, res) => res.json({ ok: true }));
+app.get('/api/categories', (_, res) => res.json({ groups: CATEGORY_GROUPS, cheap: CHEAP_CATS }));
+app.get('/api/constants', (_, res) => res.json({ adminEmail: ADMIN_EMAIL, providerEmail: PROVIDER_EMAIL }));
 
 app.get('/api/auth/me', auth, async (req, res) => {
-  const u = await getOne('SELECT id, email, name, phone, role, picture FROM users WHERE id = $1', [req.user.id]);
+  const u = await getOne('SELECT id, email, name, phone, role, picture, owner_picture, location FROM users WHERE id = $1', [req.user.id]);
   if (!u) return res.status(401).json({ error: 'User not found' });
   res.json({ user: u });
 });
@@ -109,7 +124,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
 });
 
 app.post('/api/auth/register', async (req, res) => {
-  const { email, password, name, phone, role, picture } = req.body;
+  const { email, password, name, phone, role, picture, owner_picture, location } = req.body;
   const e = String(email || '').trim().toLowerCase();
   if (!e || !password || password.length < 6) return res.status(400).json({ error: 'Email + 6 char password' });
   const existing = await getOne('SELECT id FROM users WHERE email = $1', [e]);
@@ -117,9 +132,10 @@ app.post('/api/auth/register', async (req, res) => {
   const hash = await bcrypt.hash(password, 10);
   const safeRole = (e === ADMIN_EMAIL) ? 'admin' : ((role === 'seller') ? 'seller' : 'customer');
   const pic = (safeRole === 'seller') ? (picture || '') : '';
+  const ownerPic = (safeRole === 'seller') ? (owner_picture || '') : '';
   const id = await run(
-    'INSERT INTO users (email, password_hash, name, phone, role, picture, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
-    [e, hash, name || 'User', phone || '', safeRole, pic, Date.now()]
+    'INSERT INTO users (email, password_hash, name, phone, role, picture, owner_picture, location, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',
+    [e, hash, name || 'User', phone || '', safeRole, pic, ownerPic, location || '', Date.now()]
   );
   const user = { id, email: e, name: name || 'User', role: safeRole };
   res.json({ success: true, token: jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '365d' }), user });
@@ -161,14 +177,26 @@ app.get('/api/shops/:id', async (req, res) => {
 });
 
 app.post('/api/shops', auth, async (req, res) => {
-  const { name, category, area, description, phone, icon, photo, till_number, pochi_number, paybill } = req.body;
+  const { name, category, area, description, phone, icon, photo, gallery, till_number, pochi_number, paybill } = req.body;
   if (!name) return res.status(400).json({ error: 'Name required' });
-  if (!photo) return res.status(400).json({ error: 'Passport / Profile photo required' });
+  if (!photo) return res.status(400).json({ error: 'Business picture required' });
+  if (!ALL_SERVICE_CATS.includes(category)) return res.status(400).json({ error: 'Please choose a valid category' });
+  const galleryArr = Array.isArray(gallery) ? gallery.slice(0,4) : [];
   const id = await run(
-    'INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, photo, till_number, pochi_number, paybill, status, available, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id',
-    [req.user.id, name, category || 'Other', area || 'Embu Town', description || '', phone || '', '', icon || '🏪', photo || '', till_number || '', pochi_number || '', paybill || '', 'pending_payment', 1, Date.now()]
+    'INSERT INTO shops (owner_id, name, category, area, description, phone, delivery_fee, icon, photo, gallery, till_number, pochi_number, paybill, status, available, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id',
+    [req.user.id, name, category, area || 'Embu Town', description || '', phone || '', '', icon || '🏪', photo, JSON.stringify(galleryArr), till_number || '', pochi_number || '', paybill || '', 'pending_payment', 1, Date.now()]
   );
   res.json({ success: true, shop_id: id });
+});
+
+app.put('/api/shops/:id/pictures', auth, async (req, res) => {
+  const shop = await getOne('SELECT * FROM shops WHERE id = $1', [req.params.id]);
+  if (!shop) return res.status(404).json({ error: 'Shop not found' });
+  if (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your shop' });
+  const photo = req.body.photo !== undefined ? req.body.photo : shop.photo;
+  const gallery = Array.isArray(req.body.gallery) ? req.body.gallery.slice(0,4) : (shop.gallery ? JSON.parse(shop.gallery) : []);
+  await run('UPDATE shops SET photo = $1, gallery = $2 WHERE id = $3', [photo, JSON.stringify(gallery), shop.id]);
+  res.json({ success: true });
 });
 
 app.put('/api/shops/:id/availability', auth, async (req, res) => {
@@ -185,11 +213,22 @@ app.post('/api/products', auth, async (req, res) => {
   const { shop_id, name, price, description, icon, item_class, photo } = req.body;
   const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
   if (!shop || (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL)) return res.status(403).json({ error: 'Not your shop' });
+  const cnt = await getOne('SELECT COUNT(*) c FROM products WHERE shop_id = $1', [shop_id]);
+  if (Number(cnt.c) >= 20) return res.status(400).json({ error: 'Maximum 20 products per seller' });
   const id = await run(
     'INSERT INTO products (shop_id, name, price, description, icon, item_class, photo, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
     [shop_id, name, Number(price), description || '', icon || '📦', item_class || 'Others', photo || '', Date.now()]
   );
   res.json({ success: true, product_id: id });
+});
+
+app.put('/api/products/:id/photo', auth, async (req, res) => {
+  const p = await getOne('SELECT * FROM products WHERE id = $1', [req.params.id]);
+  if (!p) return res.status(404).json({ error: 'Not found' });
+  const shop = await getOne('SELECT * FROM shops WHERE id = $1', [p.shop_id]);
+  if (!shop || (shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL)) return res.status(403).json({ error: 'Not allowed' });
+  await run('UPDATE products SET photo = $1 WHERE id = $2', [req.body.photo || '', p.id]);
+  res.json({ success: true });
 });
 
 app.delete('/api/products/:id', auth, async (req, res) => {
@@ -212,61 +251,72 @@ app.get('/api/products', async (req, res) => {
   res.json({ products });
 });
 
-app.post('/api/orders', auth, async (req, res) => {
-  const { shop_id, items, landmark, note, payment_type, phone } = req.body;
-  const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
-  if (!shop) return res.status(404).json({ error: 'Shop not found' });
-  let subtotal = 0;
-  const cleanItems = [];
-  for (const it of items) {
-    const p = await getOne('SELECT * FROM products WHERE id = $1 AND shop_id = $2', [it.product_id, shop_id]);
-    const qty = Math.max(1, Number(it.qty) || 1);
-    subtotal += p.price * qty;
-    cleanItems.push({ product_id: p.id, name: p.name, price: p.price, qty });
-  }
-  let commission = 0;
-  for (const ci of cleanItems) commission += commissionFor(ci.price) * ci.qty;
-  const total = subtotal + commission;
-  const id = await run(
-    'INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, payment_type, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
-    [req.user.id, shop_id, JSON.stringify(cleanItems), subtotal, 0, total, commission, (landmark || '') + (phone ? ' | Phone: ' + phone : ''), note || '', 'pending', payment_type || 'cod', Date.now()]
-  );
-  try {
-    const cust = await getOne('SELECT name, email, phone FROM users WHERE id = $1', [req.user.id]);
-    const summary = cleanItems.map(ci => `${ci.name} x${ci.qty} (${ci.price})`).join(', ');
-    const msg = `NEW ORDER #${id} — Customer: ${cust ? (cust.name || cust.email) : 'Unknown'}${cust && cust.phone ? ' ('+cust.phone+')' : ''} | Shop: ${shop.name} (${shop.category}) | Items: ${summary} | Total: KSh ${total} | Landmark: ${landmark || '-'} | Phone: ${phone||'-'} | Note: ${note || '-'}`;
-    await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3)', ['order-system', msg, Date.now()]);
-  } catch(e){}
-  res.json({ success: true, order_id: id, total, commission });
+// ---- NEW PAYMENT FLOW: send cart as message, seller confirms, customer notified ----
+app.post('/api/orders/send', auth, async (req, res) => {
+  try{
+    const { shop_id, items, landmark, note, phone } = req.body;
+    if(!shop_id || !Array.isArray(items) || !items.length) return res.status(400).json({ error: 'Cart is empty' });
+    const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
+    if(!shop) return res.status(404).json({ error: 'Shop not found' });
+
+    let total = 0;
+    const lines = [];
+    for(const it of items){
+      const p = await getOne('SELECT * FROM products WHERE id = $1 AND shop_id = $2', [it.product_id, shop_id]);
+      if(!p) continue;
+      const qty = Math.max(1, Number(it.qty) || 1);
+      total += p.price * qty;
+      lines.push(`${p.name} x${qty} @ ${p.price}`);
+    }
+
+    const orderText = `🛒 NEW ORDER\n${lines.join('\n')}\n\nTOTAL: KSh ${total}\nLandmark: ${landmark || '-'}${phone ? '\nPhone: '+phone : ''}${note ? '\nNote: '+note : ''}`;
+
+    // Save as a message to seller
+    const senderName = (req.user.name || req.user.email || 'Customer');
+    const msgId = await run('INSERT INTO messages (shop_id, sender_name, from_role, text, image, created_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+      [shop_id, senderName, 'customer', orderText, '', Date.now()]);
+
+    // Also save pending order for seller confirm
+    const orderId = await run(
+      'INSERT INTO orders (customer_id, shop_id, items, subtotal, delivery_fee, total, commission, landmark, note, status, payment_type, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
+      [req.user.id, shop_id, JSON.stringify(lines), total, 0, total, 0, landmark || '', note || '', 'pending-confirm', 'cart', Date.now()]
+    );
+
+    try{ await sendPushToUser(shop.owner_id, '🛒 New Order for ' + shop.name, 'Tap to confirm — KSh ' + total); }catch(e){}
+
+    res.json({ success: true, order_id: orderId, message_id: msgId, total });
+  }catch(e){ res.status(500).json({ error: e.message }); }
 });
 
-app.post('/api/orders/:id/pay-cod', auth, async (req, res) => {
+app.post('/api/orders/:id/confirm', auth, async (req, res) => {
   try{
     const o = await getOne('SELECT * FROM orders WHERE id = $1', [req.params.id]);
     if(!o) return res.status(404).json({ error: 'Order not found' });
-    const phone = String(req.body.phone || '').trim();
-    await run("UPDATE orders SET status = 'paid-on-delivery', payment_type = 'cod-paid', landmark = landmark || $1 WHERE id = $2", [(phone ? ' | Paid by: ' + phone : ''), o.id]);
-    await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3)', ['order-system', `Order #${o.id} marked PAID ON DELIVERY by ${req.user.email}${phone ? ' — phone '+phone : ''}`, Date.now()]);
+    const shop = await getOne('SELECT * FROM shops WHERE id = $1', [o.shop_id]);
+    if(!shop) return res.status(404).json({ error: 'Shop not found' });
+    if(shop.owner_id !== req.user.id && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your shop' });
+
+    await run("UPDATE orders SET status='confirmed' WHERE id=$1", [o.id]);
+    await run('INSERT INTO messages (shop_id, sender_name, from_role, text, image, created_at) VALUES ($1,$2,$3,$4,$5,$6)',
+      [o.shop_id, (shop.name || 'Seller') + ' (Seller)', 'seller', '✅ Shopping Approved! Your order is confirmed. We will arrange delivery or you can pick up.', '', Date.now()]);
+
+    try{ await sendPushToUser(o.customer_id, '✅ Shopping Approved!', 'Seller confirmed your order of KSh ' + o.total); }catch(e){}
+
     res.json({ success: true });
   }catch(e){ res.status(500).json({ error: e.message }); }
 });
 
 app.get('/api/orders/my', auth, async (req, res) => {
   const orders = await getAll('SELECT o.*, s.name AS shop_name FROM orders o JOIN shops s ON s.id=o.shop_id WHERE o.customer_id=$1 ORDER BY o.id DESC', [req.user.id]);
-  res.json({ orders: orders.map(o => ({ ...o, items: JSON.parse(o.items) })) });
+  res.json({ orders: orders.map(o => ({ ...o, items: (()=>{ try{return JSON.parse(o.items)}catch(e){return []} })() })) });
 });
 
 app.get('/api/orders/seller', auth, async (req, res) => {
   const orders = await getAll('SELECT o.*, s.name AS shop_name FROM orders o JOIN shops s ON s.id=o.shop_id WHERE s.owner_id=$1 ORDER BY o.id DESC', [req.user.id]);
-  res.json({ orders: orders.map(o => ({ ...o, items: JSON.parse(o.items) })) });
+  res.json({ orders: orders.map(o => ({ ...o, items: (()=>{ try{return JSON.parse(o.items)}catch(e){return []} })() })) });
 });
 
-app.put('/api/orders/:id/status', auth, async (req, res) => {
-  await run('UPDATE orders SET status = $1 WHERE id = $2', [req.body.status, req.params.id]);
-  res.json({ success: true });
-});
-
-// ---- CHAT / MESSAGES ----
+// ---- MESSAGES ----
 app.post('/api/messages/:shopId/read', auth, async (req, res) => {
   const shopId = req.params.shopId;
   const userId = req.user.id;
@@ -281,12 +331,12 @@ app.post('/api/messages/:shopId/read', auth, async (req, res) => {
       await run('INSERT INTO message_reads (shop_id, user_id, last_read_id, updated_at) VALUES ($1,$2,$3,$4)', [shopId, userId, lastId, Date.now()]);
     }
     res.json({ success: true, last_read_id: lastId });
-  } catch(e) {
-    res.status(500).json({ error: e.message });
-  }
+  } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
 app.get('/api/messages/:shopId', auth, async (req, res) => {
+  const cut = Date.now() - 24*60*60*1000;
+  try { await run("UPDATE messages SET image = '' WHERE image IS NOT NULL AND image != '' AND created_at < $1", [cut]); } catch(e){}
   const messages = await getAll('SELECT * FROM messages WHERE shop_id=$1 ORDER BY id ASC', [req.params.shopId]);
   res.json({ messages });
 });
@@ -301,50 +351,41 @@ app.get('/api/messages/incoming/:shopId', auth, async (req, res) => {
 });
 
 app.post('/api/messages', auth, async (req, res) => {
-  const { shop_id, text, from_role } = req.body;
-  if (!text || !String(text).trim()) return res.status(400).json({ error: 'Message text required' });
+  const { shop_id, text, from_role, image } = req.body;
+  const safeText = String(text || '').trim();
+  if (!safeText && !image) return res.status(400).json({ error: 'Message or image required' });
   const shop = await getOne('SELECT * FROM shops WHERE id = $1', [shop_id]);
   if (!shop) return res.status(404).json({ error: 'Shop not found' });
   let role = from_role || 'customer';
   if (shop.owner_id === req.user.id) role = 'seller';
   if (req.user.email === ADMIN_EMAIL) role = 'admin';
   const senderName = (req.user.name || req.user.email || 'User') + (role === 'seller' ? ' (Seller)' : role === 'admin' ? ' (Admin)' : '');
-  const id = await run('INSERT INTO messages (shop_id, sender_name, from_role, text, created_at) VALUES ($1,$2,$3,$4,$5) RETURNING id',
-    [shop_id, senderName, role, String(text).trim(), Date.now()]);
-
+  const id = await run('INSERT INTO messages (shop_id, sender_name, from_role, text, image, created_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+    [shop_id, senderName, role, safeText, image || '', Date.now()]);
   try {
     if(shop.owner_id !== req.user.id){
-      await sendPushToUser(shop.owner_id, 'New message on ' + shop.name, senderName + ': ' + String(text).trim());
+      await sendPushToUser(shop.owner_id, 'New message on ' + shop.name, senderName + ': ' + (safeText || '[Image]'));
     } else {
       const custMsg = await getOne("SELECT sender_name FROM messages WHERE shop_id = $1 AND from_role = 'customer' ORDER BY id DESC LIMIT 1", [shop_id]);
       if(custMsg){
         const custUser = await getOne('SELECT id FROM users WHERE name = $1 OR email = $2 LIMIT 1', [custMsg.sender_name, custMsg.sender_name]);
-        if(custUser) await sendPushToUser(custUser.id, 'Seller replied — ' + shop.name, String(text).trim());
+        if(custUser) await sendPushToUser(custUser.id, 'Seller replied — ' + shop.name, safeText || '[Image]');
       }
     }
   } catch(e){}
-
   res.json({ success: true, message_id: id });
 });
 
 app.get('/api/my-conversations', auth, async (req, res) => {
-  try {
-    await run('CREATE TABLE IF NOT EXISTS message_reads (id SERIAL PRIMARY KEY, shop_id INTEGER NOT NULL, user_id INTEGER NOT NULL, last_read_id INTEGER NOT NULL, updated_at BIGINT NOT NULL)');
-  } catch(e) {}
+  try { await run('CREATE TABLE IF NOT EXISTS message_reads (id SERIAL PRIMARY KEY, shop_id INTEGER NOT NULL, user_id INTEGER NOT NULL, last_read_id INTEGER NOT NULL, updated_at BIGINT NOT NULL)'); } catch(e) {}
   const email = req.user.email;
   const isAdmin = email === ADMIN_EMAIL;
   const myShops = await getAll('SELECT id, name, category, area FROM shops WHERE owner_id = $1', [req.user.id]);
   const myName = (req.user.name || '').trim();
-  const sentShops = await getAll(
-    "SELECT DISTINCT shop_id FROM messages WHERE sender_name LIKE $1 OR sender_name LIKE $2",
-    ['%' + email + '%', '%' + (myName || '__never__') + '%']
-  );
+  const sentShops = await getAll("SELECT DISTINCT shop_id FROM messages WHERE sender_name LIKE $1 OR sender_name LIKE $2", ['%' + email + '%', '%' + (myName || '__never__') + '%']);
   const shopIds = new Set(myShops.map(s => s.id));
   sentShops.forEach(r => shopIds.add(r.shop_id));
-  if (isAdmin) {
-    const allShops = await getAll('SELECT id FROM shops');
-    allShops.forEach(s => shopIds.add(s.id));
-  }
+  if (isAdmin) { const allShops = await getAll('SELECT id FROM shops'); allShops.forEach(s => shopIds.add(s.id)); }
   const conversations = [];
   for (const shopId of shopIds) {
     const shop = await getOne('SELECT id, name, category, area, owner_id, photo FROM shops WHERE id = $1', [shopId]);
@@ -353,28 +394,19 @@ app.get('/api/my-conversations', auth, async (req, res) => {
     const countRow = await getOne('SELECT COUNT(*) c FROM messages WHERE shop_id = $1', [shopId]);
     const readRow = await getOne('SELECT last_read_id FROM message_reads WHERE shop_id = $1 AND user_id = $2', [shopId, req.user.id]);
     const lastReadId = readRow ? Number(readRow.last_read_id) : 0;
-    const unreadRow = await getOne(
-      'SELECT COUNT(*) c FROM messages WHERE shop_id = $1 AND id > $2 AND from_role != $3',
-      [shopId, lastReadId, (shop.owner_id === req.user.id ? 'seller' : 'customer')]
-    );
+    const unreadRow = await getOne('SELECT COUNT(*) c FROM messages WHERE shop_id = $1 AND id > $2 AND from_role != $3', [shopId, lastReadId, (shop.owner_id === req.user.id ? 'seller' : 'customer')]);
     conversations.push({
-      shop_id: shop.id,
-      shop_name: shop.name,
-      shop_category: shop.category,
-      shop_area: shop.area,
-      is_owner: shop.owner_id === req.user.id,
-      last_message: lastMsg ? lastMsg.text : '',
-      last_sender: lastMsg ? lastMsg.sender_name : '',
-      last_at: lastMsg ? lastMsg.created_at : 0,
-      message_count: Number(countRow.c || 0),
-      unread_count: Number(unreadRow.c || 0)
+      shop_id: shop.id, shop_name: shop.name, shop_category: shop.category, shop_area: shop.area,
+      is_owner: shop.owner_id === req.user.id, last_message: lastMsg ? lastMsg.text : '',
+      last_sender: lastMsg ? lastMsg.sender_name : '', last_at: lastMsg ? lastMsg.created_at : 0,
+      message_count: Number(countRow.c || 0), unread_count: Number(unreadRow.c || 0)
     });
   }
   conversations.sort((a,b) => (b.last_at||0) - (a.last_at||0));
   res.json({ conversations });
 });
 
-// ---- BROADCAST from admin ----
+// ---- BROADCAST ----
 app.post('/api/admin/broadcast', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   const { text, audience } = req.body;
@@ -382,15 +414,12 @@ app.post('/api/admin/broadcast', auth, async (req, res) => {
   try{
     await run('CREATE TABLE IF NOT EXISTS broadcasts (id SERIAL PRIMARY KEY, text TEXT NOT NULL, audience TEXT NOT NULL, created_at BIGINT NOT NULL)');
     const id = await run('INSERT INTO broadcasts (text, audience, created_at) VALUES ($1,$2,$3) RETURNING id', [String(text).trim(), audience || 'all', Date.now()]);
-    // Push to recipients
     const aud = audience || 'all';
     let users = [];
     if(aud === 'sellers') users = await getAll("SELECT id FROM users WHERE role='seller'");
     else if(aud === 'customers') users = await getAll("SELECT id FROM users WHERE role='customer'");
     else users = await getAll("SELECT id FROM users");
-    for(const u of users){
-      try{ await sendPushToUser(u.id, 'Campus Cart Broadcast', String(text).trim()); }catch(e){}
-    }
+    for(const u of users){ try{ await sendPushToUser(u.id, 'Campus Cart Broadcast', String(text).trim()); }catch(e){} }
     res.json({ success: true, broadcast_id: id });
   }catch(e){ res.status(500).json({ error: e.message }); }
 });
@@ -403,46 +432,33 @@ app.get('/api/broadcasts/latest', async (_, res) => {
   }catch(e){ res.json({ broadcast: null }); }
 });
 
-// ---- PUSH SUBSCRIPTIONS ----
+// ---- PUSH ----
 app.post('/api/push/subscribe', auth, async (req, res) => {
   try{
     const { endpoint, keys } = req.body;
     await run('CREATE TABLE IF NOT EXISTS push_subscriptions (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT, auth TEXT, created_at BIGINT NOT NULL)');
     const existing = await getOne('SELECT id FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
-    if(existing){
-      await run('UPDATE push_subscriptions SET user_id = $1, p256dh = $2, auth = $3 WHERE id = $4', [req.user.id, keys.p256dh, keys.auth, existing.id]);
-    } else {
-      await run('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES ($1,$2,$3,$4,$5)', [req.user.id, endpoint, keys.p256dh, keys.auth, Date.now()]);
-    }
+    if(existing){ await run('UPDATE push_subscriptions SET user_id = $1, p256dh = $2, auth = $3 WHERE id = $4', [req.user.id, keys.p256dh, keys.auth, existing.id]); }
+    else { await run('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES ($1,$2,$3,$4,$5)', [req.user.id, endpoint, keys.p256dh, keys.auth, Date.now()]); }
     res.json({ success: true });
   }catch(e){ res.status(500).json({ error: e.message }); }
 });
 
-app.get('/api/push/public-key', async (_, res) => {
-  res.json({ publicKey: process.env.VAPID_PUBLIC_KEY || '' });
-});
+app.get('/api/push/public-key', async (_, res) => { res.json({ publicKey: process.env.VAPID_PUBLIC_KEY || '' }); });
 
 async function sendPushToUser(userId, title, body){
   try{
     const webpush = require('web-push');
     if(!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
-    webpush.setVapidDetails(
-      'mailto:calvinayisi5@gmail.com',
-      process.env.VAPID_PUBLIC_KEY,
-      process.env.VAPID_PRIVATE_KEY
-    );
+    webpush.setVapidDetails('mailto:calvinayisi5@gmail.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     const subs = await getAll('SELECT * FROM push_subscriptions WHERE user_id = $1', [userId]);
     for(const s of subs){
-      try{
-        await webpush.sendNotification({
-          endpoint: s.endpoint,
-          keys: { p256dh: s.p256dh, auth: s.auth }
-        }, JSON.stringify({ title, body, url: '/' }));
-      }catch(e){ }
+      try{ await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, url: '/' })); }catch(e){ }
     }
   }catch(e){}
 }
 
+// ---- ADMIN ----
 app.get('/api/admin/messages', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   res.json({ messages: await getAll('SELECT * FROM admin_messages ORDER BY id DESC LIMIT 200') });
@@ -450,8 +466,7 @@ app.get('/api/admin/messages', auth, async (req, res) => {
 
 app.post('/api/admin/messages', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
-  const id = await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3) RETURNING id',
-    [req.user.email, req.body.text || '', Date.now()]);
+  const id = await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3) RETURNING id', [req.user.email, req.body.text || '', Date.now()]);
   res.json({ success: true, message_id: id });
 });
 
@@ -472,6 +487,21 @@ app.post('/api/payment/seller/initiate', auth, async (req, res) => {
   res.json({ success: true, reference: ref, fee, till });
 });
 
+app.post('/api/payment/mpesa/prompt', auth, async (req, res) => {
+  try{
+    const phone = String(req.body.phone || '').trim();
+    if(!phone) return res.status(400).json({ error: 'Enter your M-Pesa phone number' });
+    const shop = await getOne('SELECT * FROM shops WHERE owner_id = $1 ORDER BY id DESC LIMIT 1', [req.user.id]);
+    const fee = shop ? sellerFeeFor(shop.category) : 299;
+    const ref = 'MP_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
+    await run('INSERT INTO seller_payments (shop_id, seller_email, amount, reference, status, created_at) VALUES ($1,$2,$3,$4,$5,$6)',
+      [shop ? shop.id : 0, req.user.email, fee, ref, 'pending', Date.now()]);
+    if(shop) await run("UPDATE shops SET status='approved', expires_at=$1 WHERE id=$2", [Date.now() + 30*86400000, shop.id]);
+    await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3)', ['payment-system', `M-Pesa prompt sent to ${phone} for ${req.user.email} — KSh ${fee}, ref ${ref}`, Date.now()]);
+    res.json({ success: true, reference: ref, fee, phone });
+  }catch(e){ res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/admin/stats', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   const totalUsers = (await getOne('SELECT COUNT(*) c FROM users')).c;
@@ -479,17 +509,18 @@ app.get('/api/admin/stats', auth, async (req, res) => {
   const totalCustomers = (await getOne("SELECT COUNT(*) c FROM users WHERE role='customer'")).c;
   const totalShops = (await getOne('SELECT COUNT(*) c FROM shops')).c;
   const totalOrders = (await getOne('SELECT COUNT(*) c FROM orders')).c;
-  const totalCommission = (await getOne('SELECT COALESCE(SUM(commission),0) c FROM orders')).c;
-  res.json({
-    totalUsers: Number(totalUsers), totalSellers: Number(totalSellers),
-    totalCustomers: Number(totalCustomers), totalShops: Number(totalShops),
-    totalOrders: Number(totalOrders), totalCommission: Number(totalCommission)
-  });
+  res.json({ totalUsers: Number(totalUsers), totalSellers: Number(totalSellers), totalCustomers: Number(totalCustomers), totalShops: Number(totalShops), totalOrders: Number(totalOrders) });
 });
 
 app.get('/api/admin/shops', auth, async (req, res) => {
   if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
   res.json({ shops: await getAll('SELECT * FROM shops ORDER BY id DESC') });
+});
+
+app.get('/api/admin/users', auth, async (req, res) => {
+  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
+  const users = await getAll('SELECT id,name,email,phone,role,picture,owner_picture,location FROM users WHERE role=\'seller\' ORDER BY id DESC LIMIT 200');
+  res.json({ users });
 });
 
 app.get('/api/admin/payments', auth, async (req, res) => {
@@ -505,58 +536,10 @@ app.post('/api/admin/payment/confirm/:reference', auth, async (req, res) => {
   const expires = now + 30 * 86400000;
   await run('UPDATE seller_payments SET status=$1, confirmed_at=$2 WHERE id=$3', ['paid', now, p.id]);
   if (p.shop_id) await run("UPDATE shops SET status='approved', expires_at=$1 WHERE id=$2", [expires, p.shop_id]);
-  await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3)',
-    ['system', 'Seller payment confirmed: ' + p.reference, Date.now()]);
-  res.json({ success: true });
-});
-
-app.post('/api/adverts', auth, async (req, res) => {
-  const { name, text, group_name, area, package_name, days, amount, image, images, reference } = req.body;
-  if (!name || !text) return res.status(400).json({ error: 'Enter business name and advert text' });
-  const imgs = Array.isArray(images) ? images : (image ? [image] : []);
-  const id = await run(
-    'INSERT INTO adverts (user_email, name, text, group_name, area, package_name, days, amount, image, images, reference, status, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id',
-    [req.user.email, name, text, group_name || 'Others', area || 'Embu Town', package_name || '5 Days', Number(days) || 5, Number(amount) || 399, imgs[0] || '', JSON.stringify(imgs), reference || '', 'pending', Date.now()]
-  );
-  res.json({ success: true, advert_id: id });
-});
-
-app.put('/api/adverts/:id/images', auth, async (req, res) => {
-  const ad = await getOne('SELECT * FROM adverts WHERE id = $1', [req.params.id]);
-  if (!ad) return res.status(404).json({ error: 'Advert not found' });
-  if (ad.user_email !== req.user.email && req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Not your advert' });
-  if (ad.status !== 'approved') return res.status(400).json({ error: 'Advert must be paid & approved first' });
-  const imgs = Array.isArray(req.body.images) ? req.body.images : [];
-  await run('UPDATE adverts SET image = $1, images = $2 WHERE id = $3', [imgs[0] || '', JSON.stringify(imgs), ad.id]);
-  res.json({ success: true });
-});
-
-app.get('/api/adverts', async (req, res) => {
-  const adverts = await getAll("SELECT * FROM adverts WHERE status='approved' ORDER BY id DESC");
-  res.json({ adverts });
-});
-
-app.get('/api/adverts/notifications', async (req, res) => {
-  const latest = await getAll("SELECT id, name, text, group_name, area, package_name, created_at FROM adverts WHERE status='approved' ORDER BY id DESC LIMIT 1");
-  res.json({ latest: latest[0] || null });
-});
-
-app.get('/api/admin/adverts', auth, async (req, res) => {
-  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
-  res.json({ adverts: await getAll('SELECT * FROM adverts ORDER BY id DESC') });
-});
-
-app.post('/api/admin/advert/confirm/:id', auth, async (req, res) => {
-  if (req.user.email !== ADMIN_EMAIL) return res.status(403).json({ error: 'Admin only' });
-  await run("UPDATE adverts SET status='approved' WHERE id=$1", [req.params.id]);
-  await run('INSERT INTO admin_messages (sender_email, text, created_at) VALUES ($1,$2,$3)',
-    ['system', 'Advert approved: ID ' + req.params.id, Date.now()]);
   res.json({ success: true });
 });
 
 initDb().then(() => {
   const PORT = process.env.PORT || 4000;
   app.listen(PORT, () => console.log('CampusCart running at http://localhost:' + PORT));
-}).catch(err => {
-  console.error('DB init failed:', err);
-});
+}).catch(err => { console.error('DB init failed:', err); });

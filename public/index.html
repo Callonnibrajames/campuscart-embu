@@ -29,21 +29,25 @@
   .search-box{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d5e2d7;border-radius:24px;padding:10px 16px}
   .search-box input{border:none;outline:none;margin:0;padding:0;font-size:15px;flex:1;background:transparent}
   .filter-row{display:flex;gap:8px;padding:8px 4%;flex-wrap:wrap;align-items:center}
-  .filter-row select{padding:8px 10px;border-radius:8px;border:1px solid #c8d6ca;font-size:13px;font-weight:600;background:#fff}
   .border-nav{display:flex;gap:8px;padding:8px 4%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .border-nav::-webkit-scrollbar{display:none}
   .border-btn{flex:0 0 auto;padding:10px 14px;border-radius:20px;border:1.5px solid #176448;background:#fff;color:#176448;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap}
   .border-btn.active{background:#176448;color:#fff}
+  .group-bar{display:flex;gap:8px;padding:6px 4%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+  .group-bar::-webkit-scrollbar{display:none}
+  .group-btn{flex:0 0 auto;padding:9px 14px;border-radius:20px;border:1.5px solid #143e32;background:#fff;color:#143e32;font-weight:800;cursor:pointer;font-size:12px;white-space:nowrap}
+  .group-btn.active{background:#143e32;color:#fff}
   .cat-circles{display:flex;gap:14px;overflow-x:auto;padding:10px 4% 14px;-webkit-overflow-scrolling:touch}
   .cat-circles::-webkit-scrollbar{display:none}
   .circle-item{flex:0 0 auto;width:80px;text-align:center;cursor:pointer}
   .circle-img{width:66px;height:66px;border-radius:50%;object-fit:cover;border:2px solid #d5e2d7;margin:0 auto 5px;display:block;background:#e2f0d9}
   .circle-item.active .circle-img{border-color:#176448;box-shadow:0 0 0 2px #b7ed87}
   .circle-label{font-size:11px;font-weight:700;color:#1e352b;line-height:1.2}
-  .group-bar{display:flex;gap:8px;padding:6px 4%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
-  .group-bar::-webkit-scrollbar{display:none}
-  .group-btn{flex:0 0 auto;padding:9px 14px;border-radius:20px;border:1.5px solid #143e32;background:#fff;color:#143e32;font-weight:800;cursor:pointer;font-size:12px;white-space:nowrap}
-  .group-btn.active{background:#143e32;color:#fff}
+  .mixed-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 4%;}
+  @media(max-width:700px){.mixed-grid{grid-template-columns:repeat(2,1fr)}}
+  .mixed-card{background:#fff;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 1px 4px rgba(0,0,0,.1);min-height:110px}
+  .mixed-card img{width:100%;height:110px;object-fit:cover;display:block}
+  .mixed-card .m-tag{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,.75),transparent);color:#fff;font-size:10px;font-weight:800;padding:14px 6px 4px;text-align:left}
   .service-strip{display:flex;gap:14px;overflow-x:auto;padding:8px 4% 14px;-webkit-overflow-scrolling:touch}
   .service-strip::-webkit-scrollbar{display:none}
   .service-card{flex:0 0 60%;max-width:520px;min-width:280px;background:#fff;border:1px solid #e2ebe3;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;position:relative}
@@ -58,7 +62,6 @@
   .back-bar{padding:6px 4%}
   .back-bar button{background:#143e32;color:#fff;border:none;padding:10px 16px;border-radius:20px;font-weight:800;cursor:pointer;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
   .section-title{font-size:20px;margin:20px 4% 10px;display:flex;align-items:center;justify-content:space-between}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;padding:0 4%}
   .card{background:#fff;border:1px solid #dce6dd;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
   .card-img{height:150px;width:100%;object-fit:cover;background:#e2f0d9}
   .card-body{padding:14px;flex:1;display:flex;flex-direction:column}
@@ -87,7 +90,7 @@
   .error{background:#fde2e2;border-color:#f2a3a3;color:#7a1c1c}
   .list-item{border-bottom:1px solid #e4ece4;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
   .chat-box{height:280px;overflow:auto;border:1px solid #d5e2d7;border-radius:10px;padding:10px;background:#fafcfa;margin-bottom:10px}
-  .chat-bubble{padding:8px 10px;border-radius:10px;margin:6px 0;max-width:85%;word-wrap:break-word;font-size:13px}
+  .chat-bubble{padding:8px 10px;border-radius:10px;margin:6px 0;max-width:85%;word-wrap:break-word;font-size:13px;white-space:pre-wrap}
   .chat-bubble.mine{background:#dff5e5;margin-left:auto;text-align:right}
   .chat-bubble.theirs{background:#eef2ee;margin-right:auto}
   .chat-bubble .sender{font-size:10px;color:#617267;font-weight:700;display:block}
@@ -167,6 +170,9 @@
     </div>
   </div>
 
+  <!-- MIXED PRODUCTS GRID (replaces advert) -->
+  <div class="mixed-grid" id="mixedGrid"></div>
+
   <div class="group-bar" id="groupBar"></div>
 
   <div class="cat-circles" id="catStrip"></div>
@@ -201,6 +207,7 @@
 <script>
 const LOCATIONS = ['Kangaru','Kingdom','G-Town','Gakwe Gori','Njukiri','Kayole','Level 5','Koimugo','Embu Town','Iveche','Mutunduri','Leaders','Bagik','Kamiu','Spring Valley'];
 const ADMIN_EMAIL = 'calvinayisi5@gmail.com';
+const PROVIDER_EMAIL = 'calvi3944@gmail.com';
 const CARE_PHONE = '254187457099';
 
 const CATEGORY_GROUPS = {
@@ -221,7 +228,8 @@ const CATEGORY_GROUPS = {
     'Boda Boda Services','Taxi Services','Bicycle Riding Services'
   ],
   'HOME & DAILY SERVICES': [
-    'Laundry Services','Gas Refilling Services','Second Hand Items Services'
+    'Laundry Services','Gas Refilling Services','Second Hand Items Services',
+    'House Re-renting Services'
   ],
   'HEALTH & WELLNESS': [
     'Gym Services','Chemist Services'
@@ -231,13 +239,12 @@ const CATEGORY_GROUPS = {
   ],
   'CREATIVITY & OTHERS': [
     'Pool Services','Printing Services','Electronic Services',
-    'Mirror Services','Jabba Services','Professional Services'
+    'MIRA Services','Professional Services'
   ]
 };
 const ALL_SERVICE_CATS = Object.values(CATEGORY_GROUPS).flat();
 const CHEAP_CATS = ['Boda Boda Services','Mama Fua Services','Nail Tech Services','Mama Mboga Services','Fruit Services','Chapati Services','Perfume Refuelers'];
-
-function sellerFeeFor(category){ return CHEAP_CATS.includes(category) ? 199 : 299; }
+function sellerFeeFor(cat){ return CHEAP_CATS.includes(cat) ? 199 : 299; }
 
 const CATEGORY_IMAGES = {
   'Mini Supermarket / Shop Services':'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=60',
@@ -263,21 +270,32 @@ const CATEGORY_IMAGES = {
   'Taxi Services':'https://images.unsplash.com/photo-1511527844068-006b95d162c2?auto=format&fit=crop&w=400&q=60',
   'Bicycle Riding Services':'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=400&q=60',
   'Laundry Services':'https://images.unsplash.com/photo-1545173168-9f1947eebb7f?auto=format&fit=crop&w=400&q=60',
-  'Gas Refilling Services':'https://images.unsplash.com/photo-1611270629569-8b357cb88da9?auto=format&fit=crop&w=400&q=60',
+  'Gas Refilling Services':'/gas.jpg',
   'Second Hand Items Services':'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=60',
+  'House Re-renting Services':'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=400&q=60',
   'Gym Services':'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=400&q=60',
   'Chemist Services':'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=400&q=60',
   'Photography Services':'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=60',
   'Perfume Refuelers':'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=60',
   'Nail Tech Services':'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=400&q=60',
   'Mama Fua Services':'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=60',
-  'Pool Services':'https://images.unsplash.com/photo-1544967082-d9d25d867d66?auto=format&fit=crop&w=400&q=60',
+  'Pool Services':'https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=400&q=60',
   'Printing Services':'https://images.unsplash.com/photo-1562564055-71e051d33c19?auto=format&fit=crop&w=400&q=60',
   'Electronic Services':'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=400&q=60',
-  'Mirror Services':'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=400&q=60',
-  'Jabba Services':'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=400&q=60',
+  'MIRA Services':'https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=400&q=60',
   'Professional Services':'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=400&q=60'
 };
+
+const MIXED_PRODUCTS = [
+  { img:'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=60', tag:'Boda Boda' },
+  { img:'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=60', tag:'Mama Fua' },
+  { img:'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=400&q=60', tag:'Electronics' },
+  { img:'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=60', tag:'Groceries' },
+  { img:'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=60', tag:'Salon' },
+  { img:'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=60', tag:'Mboga' },
+  { img:'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=60', tag:'Second Hand' },
+  { img:'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=400&q=60', tag:'Butchery' }
+];
 
 let token = localStorage.getItem('cc_token') || '';
 let user = null;
@@ -309,8 +327,7 @@ function playBell(){
     g.gain.setValueAtTime(0.18, audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 3.0);
     o.connect(g); g.connect(audioCtx.destination);
-    o.start();
-    o.stop(audioCtx.currentTime + 3.0);
+    o.start(); o.stop(audioCtx.currentTime + 3.0);
   }catch(e){}
 }
 
@@ -333,15 +350,9 @@ function updateCartBadge(){
 function updateUnreadBadge(n){
   unreadCount = Math.max(0, Number(n)||0);
   const b = document.getElementById('msgBadge');
-  if(b){
-    if(unreadCount>0){ b.style.display='inline-block'; b.textContent=unreadCount; }
-    else b.style.display='none';
-  }
+  if(b){ if(unreadCount>0){ b.style.display='inline-block'; b.textContent=unreadCount; } else b.style.display='none'; }
   const d = document.getElementById('headerDot');
-  if(d){
-    if(unreadCount>0){ d.style.display='inline-block'; d.textContent=unreadCount; }
-    else d.style.display='none';
-  }
+  if(d){ if(unreadCount>0){ d.style.display='inline-block'; d.textContent=unreadCount; } else d.style.display='none'; }
 }
 
 function confirmExit(){
@@ -350,14 +361,10 @@ function confirmExit(){
     document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui;background:#143e32;color:#fff;font-size:20px;text-align:center;padding:20px"><div>You have exited Campus Cart.<br><br><a href="/" style="color:#b7ed87">Tap here to return</a></div></div>';
   }
 }
-
 function doSignOut(){
   if(confirm('Sign out of Campus Cart?')){
-    token=''; user=null;
-    localStorage.removeItem('cc_token');
-    localStorage.removeItem('cc_user');
-    updateAuthUI();
-    closeModal();
+    token=''; user=null; localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user');
+    updateAuthUI(); closeModal();
   }
 }
 
@@ -369,7 +376,6 @@ function updateAuthUI(){
   if(adminItem) adminItem.style.display = (user && user.email === ADMIN_EMAIL) ? 'flex' : 'none';
   const adminMsg = document.getElementById('adminMsgItem');
   if(adminMsg) adminMsg.style.display = (user && user.email === ADMIN_EMAIL) ? 'flex' : 'none';
-  // Payment tab ONLY for sellers
   const payItem = document.getElementById('payMenuItem');
   if(payItem) payItem.style.display = (user && user.role === 'seller') ? 'flex' : 'none';
   if(user) loadMyOrders();
@@ -383,11 +389,7 @@ async function api(url, opts = {}){
   if(token) opts.headers['Authorization'] = 'Bearer ' + token;
   const r = await fetch(url, opts);
   const d = await r.json();
-  if(r.status === 401 && token){
-    token=''; user=null;
-    localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user');
-    updateAuthUI();
-  }
+  if(r.status === 401 && token){ token=''; user=null; localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user'); updateAuthUI(); }
   if(!r.ok) throw new Error(d.error || 'Request failed');
   return d;
 }
@@ -403,12 +405,15 @@ async function restoreSession(){
 function filterSearch(val){ searchQuery = String(val||'').toLowerCase().trim(); renderServices(); renderBackBar(); }
 function changeLocation(val){ currentLocation = val; localStorage.setItem('cc_loc', val); renderServices(); }
 
+function renderMixedGrid(){
+  document.getElementById('mixedGrid').innerHTML = MIXED_PRODUCTS.map(m => `
+    <div class="mixed-card"><img src="${esc(m.img)}" alt="${esc(m.tag)}"><div class="m-tag">${esc(m.tag)}</div></div>`).join('');
+}
+
 function renderGroups(){
   document.getElementById('groupBar').innerHTML = `
     <button class="group-btn ${!currentGroup?'active':''}" onclick="setGroup('')">All Services</button>
-    ${Object.keys(CATEGORY_GROUPS).map(g => `
-      <button class="group-btn ${currentGroup===g?'active':''}" onclick="setGroup('${esc(g)}')">${esc(g)}</button>
-    `).join('')}`;
+    ${Object.keys(CATEGORY_GROUPS).map(g => `<button class="group-btn ${currentGroup===g?'active':''}" onclick="setGroup('${esc(g)}')">${esc(g)}</button>`).join('')}`;
 }
 
 function renderCategories(){
@@ -420,20 +425,11 @@ function renderCategories(){
     </div>`).join('');
 }
 
-function setGroup(g){
-  currentGroup = g;
-  currentCategory = '';
-  renderGroups(); renderCategories(); renderServices(); renderBackBar();
-}
-
-function filterCategory(cat){
-  currentCategory = cat;
-  renderCategories(); renderServices(); renderBackBar();
-}
+function setGroup(g){ currentGroup = g; currentCategory=''; renderGroups(); renderCategories(); renderServices(); renderBackBar(); }
+function filterCategory(cat){ currentCategory = cat; renderCategories(); renderServices(); renderBackBar(); }
 
 function renderBackBar(){
-  const bar = document.getElementById('backBar');
-  if(!bar) return;
+  const bar = document.getElementById('backBar'); if(!bar) return;
   if(!currentGroup && !currentCategory && !searchQuery){ bar.innerHTML=''; return; }
   bar.innerHTML = `<button onclick="clearFilter()">⬅ Back to All Services</button>`;
 }
@@ -450,9 +446,7 @@ async function loadShops(){
     const d = await api('/api/shops');
     allShops = (d.shops || []).filter(s => !s.expires_at || Date.now() < Number(s.expires_at));
     renderServices();
-  }catch(e){
-    document.getElementById('servicesWrap').innerHTML = '<p class="muted" style="padding:16px 4%">Cannot connect to server.</p>';
-  }
+  }catch(e){ document.getElementById('servicesWrap').innerHTML = '<p class="muted" style="padding:16px 4%">Cannot connect to server.</p>'; }
 }
 
 function renderServices(){
@@ -465,7 +459,7 @@ function renderServices(){
   if(!list.length){ wrap.innerHTML = '<p class="muted" style="padding:16px 4%">No services here yet.</p>'; return; }
 
   const groups = {};
-  list.forEach(s => { if(!groups[s.category]) groups[s.category] = []; groups[s.category].push(s); });
+  list.forEach(s => { if(!groups[s.category]) groups[s.category]=[]; groups[s.category].push(s); });
 
   wrap.innerHTML = Object.keys(groups).map(catName => {
     const items = groups[catName];
@@ -504,21 +498,16 @@ function renderServices(){
 }
 
 async function openService(shopName, shopId, cat, area){
-  let photos = [];
-  let desc = '';
-  let phone = '';
+  let photos = []; let desc = ''; let phone = '';
   try{
     const d = await api('/api/shops/' + shopId);
     const shop = d.shop || {};
-    desc = shop.description || '';
-    phone = shop.phone || '';
+    desc = shop.description || ''; phone = shop.phone || '';
     if(shop.photo) photos.push(shop.photo);
-    if(shop.gallery){
-      try{ const g = JSON.parse(shop.gallery); if(Array.isArray(g)) g.forEach(x => photos.push(x)); }catch(e){}
-    }
+    if(shop.gallery){ try{ const g = JSON.parse(shop.gallery); if(Array.isArray(g)) g.forEach(x=>photos.push(x)); }catch(e){} }
   }catch(e){}
   if(!photos.length) photos = [CATEGORY_IMAGES[cat] || 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=60'];
-  photos = photos.slice(0, 4);
+  photos = photos.slice(0,4);
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">${esc(shopName)}</h2>
@@ -526,9 +515,7 @@ async function openService(shopName, shopId, cat, area){
     </div>
     <p class="muted">📍 ${esc(area||'')} · ${esc(cat)} · 📞 ${esc(phone)}</p>
     ${desc ? `<p>${esc(desc)}</p>` : ''}
-    <div class="svc-gallery">
-      ${photos.map(im => `<img src="${esc(im)}" alt="">`).join('')}
-    </div>
+    <div class="svc-gallery">${photos.map(im => `<img src="${esc(im)}" alt="">`).join('')}</div>
     <div style="margin-top:10px">
       <button class="btn btn-outline" onclick="openShop(${shopId})">🛍️ View Products</button>
       <button class="btn btn-outline" onclick="openChat(${shopId}, '${esc(shopName)}', '${esc(cat)}')">💬 Chat Service Provider</button>
@@ -585,82 +572,49 @@ function openCart(){
     </div>
     ${itemsHtml}
     <div class="list-item"><b>Total</b><b>${money(total)}</b></div>
-    <div class="notice success">🚚 Delivery is FREE for the first month</div>
-    <button class="btn" onclick="checkoutCart()">Proceed to Checkout</button>
+    <div class="notice success">✅ No extra fees — you pay the seller directly.</div>
+    <button class="btn" onclick="sendOrderToSeller()">Send Order to Seller</button>
     <button class="btn btn-outline" onclick="cart=[];saveCart();closeModal();">Clear Cart</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
 }
 
-function checkoutCart(){
+async function sendOrderToSeller(){
   if(!user){ closeModal(); openAuth(); return; }
   const firstShop = cart[0].shop_id;
-  if(!firstShop || cart.some(c => c.shop_id !== firstShop)){
-    alert('Please order items from one shop at a time.');
-    return;
-  }
-  let total = 0;
-  cart.forEach(c => total += c.price * c.qty);
+  if(!firstShop || cart.some(c => c.shop_id !== firstShop)){ alert('Please order items from one shop at a time.'); return; }
+  let total = 0; cart.forEach(c => total += c.price * c.qty);
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h2 style="margin:0">Checkout</h2>
+      <h2 style="margin:0">Send Order</h2>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">✖</button>
     </div>
     <div class="list-item"><b>Items Total</b><b>${money(total)}</b></div>
-    <label>Delivery Landmark / Pin</label><input id="landmark" placeholder="e.g. Hostel B, main gate">
+    <label>Delivery Landmark / Pickup location</label><input id="landmark" placeholder="e.g. Hostel B, main gate">
     <label>Your Location Area</label>
     <select id="orderLoc">${LOCATIONS.map(l => `<option ${currentLocation===l?'selected':''}>${l}</option>`).join('')}</select>
-    <label>Your Phone Number (for delivery)</label>
-    <input id="orderPhone" placeholder="07XXXXXXXX" value="${esc(user.phone||'')}">
+    <label>Your Phone Number</label><input id="orderPhone" placeholder="07XXXXXXXX" value="${esc(user.phone||'')}">
     <label>Note (optional)</label><input id="note">
-    <label>Payment Option</label>
-    <select id="paymentType">
-      <option value="cod">Payment on Delivery</option>
-      <option value="instant">Instant Payment (M-Pesa prompt)</option>
-    </select>
-    <button class="btn" onclick="placeCartOrder(${firstShop})">Confirm Order</button>
+    <div class="notice">The seller will receive your order in their messages and confirm it. You will be notified when it's approved.</div>
+    <button class="btn" onclick="submitOrderMessage(${firstShop})">Send Order Now</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
 }
 
-async function placeCartOrder(shopId){
+async function submitOrderMessage(shopId){
   try{
     const landmark = document.getElementById('landmark').value;
     const note = document.getElementById('note').value;
     const loc = document.getElementById('orderLoc').value;
-    const payment_type = document.getElementById('paymentType').value;
     const phone = document.getElementById('orderPhone').value.trim();
-    if(!phone){ alert('Please enter your phone number for delivery.'); return; }
-    const d = await api('/api/orders', { method:'POST', body: JSON.stringify({
+    if(!phone){ alert('Please enter your phone number.'); return; }
+    const d = await api('/api/orders/send', { method:'POST', body: JSON.stringify({
       shop_id: shopId,
       items: cart.map(c=>({product_id:c.product_id, qty:c.qty})),
       landmark: loc + ' - ' + landmark,
-      note,
-      payment_type,
-      phone
+      note, phone
     })});
     cart = []; saveCart();
     closeModal();
-    if(payment_type === 'cod'){
-      showModal(`
-        <h2>Payment on Delivery</h2>
-        <p class="muted">Your order #${d.order_id} — total <b>${money(d.total)}</b></p>
-        <div class="notice">When your goods arrive, tap the button below. You will enter your number and confirm payment.</div>
-        <label>Your Phone (paying)</label>
-        <input id="codPhone" value="${esc(phone)}">
-        <button class="btn" onclick="confirmCodPay(${d.order_id})">I have received goods — Pay now</button>
-        <button class="btn btn-outline" onclick="closeModal(); loadMyOrders();">⬅ Later</button>`);
-    } else {
-      alert('Order placed! Total: ' + money(d.total));
-    }
-    loadMyOrders();
-  }catch(e){ alert(e.message); }
-}
-
-async function confirmCodPay(orderId){
-  try{
-    const phone = document.getElementById('codPhone').value.trim();
-    await api('/api/orders/' + orderId + '/pay-cod', { method:'POST', body: JSON.stringify({ phone }) });
-    alert('Payment recorded as PAID ON DELIVERY. Thank you!');
-    closeModal();
+    alert('Order sent to seller! Total: ' + money(d.total) + '\n\nThe seller will confirm soon.');
     loadMyOrders();
   }catch(e){ alert(e.message); }
 }
@@ -671,7 +625,7 @@ async function loadMyOrders(){
     const d = await api('/api/orders/my');
     document.getElementById('ordersList').innerHTML = d.orders.map(o => `
       <div class="list-item">
-        <div><b>${esc(o.shop_name)}</b><div class="muted">${(o.items||[]).map(i=>esc(i.name)+' x'+i.qty).join(', ')}</div><div class="muted">📍 ${esc(o.landmark)}</div></div>
+        <div><b>${esc(o.shop_name)}</b><div class="muted">${(o.items||[]).map(i=>esc(i.name||i)+' x'+(i.qty||'')).join(', ')}</div><div class="muted">📍 ${esc(o.landmark)}</div></div>
         <div style="text-align:right"><b>${money(o.total)}</b><div class="muted">${esc(o.status)}</div></div>
       </div>`).join('') || '<p class="muted">No orders yet.</p>';
   }catch(e){}
@@ -772,7 +726,9 @@ function showRegister(){
         <option value="seller">Service Provider / Seller</option>
       </select>
       <div id="picWrap" style="display:none">
-        <label>Your Picture (for service providers only)</label>
+        <label>Your Owner Profile Picture (admin only)</label>
+        <input type="file" id="aOwnerPic" accept="image/*">
+        <label>Business Location Picture</label>
         <input type="file" id="aPic" accept="image/*">
       </div>
       <div class="notice" style="font-size:12px">By creating an account you accept our privacy policy: your data is only used to provide and improve the service, and you can delete your account at any time.</div>
@@ -808,6 +764,10 @@ async function sendCode(){
     if(d.devMode){ msg.textContent='DEV MODE: ' + d.devCode; document.getElementById('aCode').value=d.devCode; }
     else msg.textContent='Code sent! Check your Gmail.';
     document.getElementById('codeBox').style.display='block'; verifiedEmail=email;
+    // Ask for notification permission right during registration
+    if('Notification' in window && Notification.permission === 'default'){
+      Notification.requestPermission().catch(()=>{});
+    }
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
 
@@ -826,49 +786,39 @@ async function finishAuth(mode){
   const msg = document.getElementById('authMsg');
   try{
     const role = document.getElementById('aRole').value;
-    let picture = '';
+    let picture = ''; let owner_picture = '';
     if(role === 'seller'){
       const picInput = document.getElementById('aPic');
-      const picFile = picInput ? picInput.files[0] : null;
-      if(picFile){
-        picture = await new Promise(resolve => {
-          const r = new FileReader();
-          r.onload = e => resolve(e.target.result);
-          r.readAsDataURL(picFile);
-        });
-      }
+      const picFile = picInput && picInput.files[0];
+      if(picFile) picture = await new Promise(resolve => { const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(picFile); });
+      const ownInput = document.getElementById('aOwnerPic');
+      const ownFile = ownInput && ownInput.files[0];
+      if(ownFile) owner_picture = await new Promise(resolve => { const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(ownFile); });
     }
-    const body = { email: verifiedEmail, password: document.getElementById('aPass').value, name: document.getElementById('aName').value, phone: document.getElementById('aPhone').value, role, picture, location: document.getElementById('aArea').value };
+    const body = { email: verifiedEmail, password: document.getElementById('aPass').value, name: document.getElementById('aName').value, phone: document.getElementById('aPhone').value, role, picture, owner_picture, location: document.getElementById('aArea').value };
     const d = await api('/api/auth/' + mode, { method:'POST', body: JSON.stringify(body) });
     token=d.token; user=d.user; localStorage.setItem('cc_token', token); localStorage.setItem('cc_user', JSON.stringify(user));
     closeModal(); updateAuthUI(); alert('Welcome ' + (user.name||user.email) + '!');
     initPushNotifications();
+    if('Notification' in window && Notification.permission === 'default'){
+      Notification.requestPermission();
+    }
     if(user.email === ADMIN_EMAIL) setTimeout(()=>openAdmin(), 300);
   }catch(e){ msg.className='notice error'; msg.textContent=e.message; }
 }
 
-// ---------- CHAT with images + fast polling ----------
-async function markAsRead(shopId){
-  try{ await api('/api/messages/' + shopId + '/read', { method:'POST' }); }catch(e){}
-}
-
+// ---------- CHAT ----------
+async function markAsRead(shopId){ try{ await api('/api/messages/' + shopId + '/read', { method:'POST' }); }catch(e){} }
 async function refreshUnreadBadge(){
   if(!user) return;
-  try{
-    const d = await api('/api/my-conversations');
-    const convs = d.conversations || [];
-    let total = 0;
-    convs.forEach(c => { total += Number(c.unread_count||0); });
-    updateUnreadBadge(total);
-  }catch(e){}
+  try{ const d = await api('/api/my-conversations'); const convs = d.conversations || []; let total=0; convs.forEach(c=>{total+=Number(c.unread_count||0);}); updateUnreadBadge(total); }catch(e){}
 }
 
 async function openChat(shopId, shopName, shopCategory){
   if(!user){ closeModal(); openAuth(); return; }
   let msgs = [];
   try{ const d = await api('/api/messages/' + shopId); msgs = d.messages || []; }catch(e){}
-  await markAsRead(shopId);
-  refreshUnreadBadge();
+  await markAsRead(shopId); refreshUnreadBadge();
   document.querySelectorAll('.incoming-popup').forEach(p => { if(p.dataset.shop == String(shopId)) p.remove(); });
 
   const myName = (user.name || user.email || 'Me');
@@ -900,8 +850,7 @@ async function openChat(shopId, shopName, shopCategory){
     try{
       const d = await api('/api/messages/' + shopId);
       const fresh = d.messages || [];
-      const box = document.getElementById('chatBox');
-      if(!box) return;
+      const box = document.getElementById('chatBox'); if(!box) return;
       const oldCount = box.querySelectorAll('.chat-bubble').length;
       if(fresh.length !== oldCount){
         box.innerHTML = fresh.map(m => {
@@ -921,18 +870,9 @@ async function sendChat(shopId, shopName, shopCategory){
   const fileInput = document.getElementById('chatImage');
   const file = fileInput && fileInput.files[0] ? fileInput.files[0] : null;
   let image = '';
-  if(file){
-    image = await new Promise(resolve => {
-      const r = new FileReader();
-      r.onload = e => resolve(e.target.result);
-      r.readAsDataURL(file);
-    });
-  }
+  if(file) image = await new Promise(resolve => { const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(file); });
   if(!text && !image) return;
-  try{
-    await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text, image }) });
-    openChat(shopId, shopName, shopCategory);
-  }catch(e){ alert(e.message); }
+  try{ await api('/api/messages', { method:'POST', body: JSON.stringify({ shop_id: shopId, text, image }) }); openChat(shopId, shopName, shopCategory); }catch(e){ alert(e.message); }
 }
 
 function sendChatWA(shopName){
@@ -944,10 +884,7 @@ function sendChatWA(shopName){
 
 async function loadMyShopsForMessages(){
   if(!user || user.email === ADMIN_EMAIL) return;
-  try{
-    const d = await api('/api/my-shops');
-    myShops = d.shops || [];
-  }catch(e){ myShops = []; }
+  try{ const d = await api('/api/my-shops'); myShops = d.shops || []; }catch(e){ myShops = []; }
 }
 
 async function pollMyIncomingMessages(){
@@ -955,8 +892,7 @@ async function pollMyIncomingMessages(){
   try{
     const d = await api('/api/my-conversations');
     const convs = d.conversations || [];
-    let total = 0;
-    convs.forEach(c => { total += Number(c.unread_count||0); });
+    let total=0; convs.forEach(c=>{total+=Number(c.unread_count||0);});
     updateUnreadBadge(total);
 
     for(const shop of myShops){
@@ -967,11 +903,7 @@ async function pollMyIncomingMessages(){
         lastMsgId = Math.max(lastMsgId, last.id);
         localStorage.setItem('cc_last_msg_id', String(lastMsgId));
         const incoming = arr.filter(m => m.from_role !== 'seller');
-        if(incoming.length){
-          playBell();
-          const first = incoming[0];
-          popupIncoming(first, shop);
-        }
+        if(incoming.length){ playBell(); popupIncoming(incoming[0], shop); }
       }
     }
   }catch(e){}
@@ -1020,10 +952,7 @@ async function openMessages(){
             <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last_sender||'')}: ${esc((c.last_message||'').slice(0,60))}</div>
             <div class="muted" style="font-size:11px">${esc(c.shop_category||'')} · ${esc(c.shop_area||'')}</div>
           </div>
-          <div style="text-align:right">
-            <span class="badge-blue" style="display:inline-block">${c.message_count}</span>
-            <div class="muted" style="font-size:11px;margin-top:4px">💬 Open</div>
-          </div>
+          <div style="text-align:right"><span class="badge-blue" style="display:inline-block">${c.message_count}</span></div>
         </div>`).join('')}
     </div>
     <button class="btn btn-outline" onclick="closeModal(); goHome()">⬅ Back to Dashboard</button>`);
@@ -1038,7 +967,6 @@ function openNotifications(){
     <p class="muted">Order updates and seller replies appear here.</p>
     <button class="btn btn-outline" onclick="closeModal(); goHome()">⬅ Back to Dashboard</button>`);
 }
-
 function openCustomerCare(){
   showModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -1053,16 +981,8 @@ function openCustomerCare(){
     <button class="btn-wa" onclick="sendCareWA()">📲 Send via WhatsApp (Free)</button>
     <button class="btn btn-outline" onclick="closeModal()">⬅ Back</button>`);
 }
-function sendCareMsg(){
-  const text = document.getElementById('careMsg').value.trim();
-  if(!text){ alert('Please describe your issue.'); return; }
-  alert('Message saved for Customer Care.'); closeModal();
-}
-function sendCareWA(){
-  const text = document.getElementById('careMsg').value.trim();
-  if(!text){ alert('Please describe your issue.'); return; }
-  window.open(whatsappLink(CARE_PHONE, 'Campus Cart Customer Care:\n' + text), '_blank');
-}
+function sendCareMsg(){ const text = document.getElementById('careMsg').value.trim(); if(!text){ alert('Please describe your issue.'); return; } alert('Message saved for Customer Care.'); closeModal(); }
+function sendCareWA(){ const text = document.getElementById('careMsg').value.trim(); if(!text){ alert('Please describe your issue.'); return; } window.open(whatsappLink(CARE_PHONE, 'Campus Cart Customer Care:\n' + text), '_blank'); }
 
 function openAccountSettings(){
   if(!user){ openAuth(); return; }
@@ -1116,8 +1036,7 @@ async function openUpdates(){
     (adRes.adverts || []).forEach(ad => {
       const g = ad.group_name || 'Others';
       if(!adGroups[g]) adGroups[g] = [];
-      let imgs = [];
-      try { imgs = ad.images ? JSON.parse(ad.images) : (ad.image ? [ad.image] : []); } catch(e){ imgs = ad.image ? [ad.image] : []; }
+      let imgs = []; try { imgs = ad.images ? JSON.parse(ad.images) : (ad.image ? [ad.image] : []); } catch(e){ imgs = ad.image ? [ad.image] : []; }
       adGroups[g].push({ id: ad.id, title: ad.name, text: ad.text, area: ad.area, img: imgs[0] || CATEGORY_IMAGES['Hotel Services'], images: imgs, user_email: ad.user_email });
     });
   }catch(e){}
@@ -1127,7 +1046,7 @@ async function openUpdates(){
         <h3 style="margin:0">Advertise on Campus Cart</h3>
         <button class="btn btn-outline btn-sm" onclick="goHome()">⬅ Back to Dashboard</button>
       </div>
-      <p class="muted" style="margin:6px 0">Reach students daily across all areas.</p>
+      <p class="muted" style="margin:6px 0">6 days — KES 499 · Half month — KES 1,399 · Full month — KES 1,999</p>
     </div>
   ` + Object.keys(adGroups).map(group => `
     <div>
@@ -1154,7 +1073,7 @@ async function openUpdates(){
   document.getElementById('updatesSection').scrollIntoView({behavior:'smooth'});
 }
 
-// ---------- DASHBOARD (register business) ----------
+// ---------- DASHBOARD ----------
 function openDashboard(){
   if(!user){ openAuth(); return; }
   showModal(`
@@ -1166,9 +1085,7 @@ function openDashboard(){
     <div class="notice"><b>Monthly fee:</b> KES 199 for Boda Boda, Mama Fua, Nail Tech, Mama Mboga, Fruit, Chapati, Perfume Refuelers · KES 299 for the rest</div>
     <label>Business Name</label><input id="sName" placeholder="e.g. Kangaru Boda Riders">
     <label>Category</label>
-    <select id="sCat">
-      ${Object.keys(CATEGORY_GROUPS).map(g => `<optgroup label="${esc(g)}">${CATEGORY_GROUPS[g].map(c => `<option>${esc(c)}</option>`).join('')}</optgroup>`).join('')}
-    </select>
+    <select id="sCat">${Object.keys(CATEGORY_GROUPS).map(g => `<optgroup label="${esc(g)}">${CATEGORY_GROUPS[g].map(c => `<option>${esc(c)}</option>`).join('')}</optgroup>`).join('')}</select>
     <label>Location Area</label><select id="sArea">${LOCATIONS.map(l=>`<option>${l}</option>`).join('')}</select>
     <label>Description</label><input id="sDesc" placeholder="What you offer">
     <label>Phone (for WhatsApp orders)</label><input id="sPhone" placeholder="07XXXXXXXX">
@@ -1185,37 +1102,23 @@ async function createShop(){
   try{
     const photoFile = document.getElementById('sPhoto').files[0];
     if(!photoFile){ alert('Please upload a business picture.'); return; }
-    const photo = await new Promise(resolve => {
-      const r = new FileReader();
-      r.onload = e => resolve(e.target.result);
-      r.readAsDataURL(photoFile);
-    });
+    const photo = await new Promise(resolve => { const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(photoFile); });
     const galleryFiles = Array.from(document.getElementById('sGallery').files || []).slice(0,3);
     const gallery = [];
-    for(const f of galleryFiles){
-      const data = await new Promise(resolve => {
-        const r = new FileReader();
-        r.onload = e => resolve(e.target.result);
-        r.readAsDataURL(f);
-      });
-      gallery.push(data);
-    }
+    for(const f of galleryFiles){ const data = await new Promise(resolve => { const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(f); }); gallery.push(data); }
     const s = await api('/api/shops', { method:'POST', body: JSON.stringify({
       name: document.getElementById('sName').value,
       category: document.getElementById('sCat').value,
       area: document.getElementById('sArea').value,
       description: document.getElementById('sDesc').value,
       phone: document.getElementById('sPhone').value,
-      photo: photo,
-      gallery: gallery,
-      icon: '🏪'
+      photo, gallery, icon: '🏪'
     })});
     const p = await api('/api/payment/seller/initiate', { method:'POST', body: JSON.stringify({ shop_id: s.shop_id }) });
     showModal(`
       <h2>Activate Your Shop — ${money(p.fee)}</h2>
       <div class="notice">Pay <b>${money(p.fee)}</b> to M-Pesa Till <b>${esc(p.till||'SET_YOUR_TILL')}</b>.</div>
       <p><b>Reference:</b> ${esc(p.reference)}</p>
-      <p class="muted">After payment is confirmed, your shop goes live for 30 days.</p>
       <button class="btn-wa" onclick="window.open('${whatsappLink(CARE_PHONE, 'Seller payment reference ' + p.reference)}','_blank')">📲 Send Proof on WhatsApp</button>
       <button class="btn" onclick="closeModal(); loadShops();">Got it</button>
       <button class="btn btn-outline" onclick="openDashboard()">⬅ Back</button>`);
@@ -1246,6 +1149,12 @@ async function openMyShop(){
       ${expiryHtml}
       <div class="notice"><b>Availability:</b> ${isAvail?'🟢 Available':'🔴 Unavailable / Busy'}<br>
         <button class="btn btn-sm" style="margin-top:6px" onclick="toggleAvailability(${shop.id}, ${isAvail?0:1})">${isAvail?'Set Not Available':'Set Available'}</button></div>
+      <h3 style="margin:12px 0 6px">Business Picture</h3>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${shop.photo ? `<img src="${esc(shop.photo)}" style="width:70px;height:70px;border-radius:10px;object-fit:cover">` : ''}
+        <label>Replace picture <input type="file" id="replacePhoto" accept="image/*"></label>
+        <button class="btn btn-sm" onclick="replaceBusinessPicture(${shop.id})">Save</button>
+      </div>
       <h3 style="margin:12px 0 6px">Your Products (max 20)</h3>
       ${(p.products||[]).map(pr=>`<div class="list-item"><div><b>${esc(pr.icon||'📦')} ${esc(pr.name)}</b> <span class="tag">${esc(pr.item_class||'')}</span><div class="muted">${money(pr.price)}</div></div><button class="btn btn-outline btn-sm" onclick="deleteProduct(${pr.id})">Remove</button></div>`).join('') || '<p class="muted">No products yet.</p>'}
       <h3 style="margin:12px 0 6px">Add Product</h3>
@@ -1259,6 +1168,13 @@ async function openMyShop(){
   }catch(e){ alert(e.message); }
 }
 
+async function replaceBusinessPicture(shopId){
+  const file = document.getElementById('replacePhoto').files[0];
+  if(!file){ alert('Pick a picture first'); return; }
+  const photo = await new Promise(resolve => { const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(file); });
+  try{ await api('/api/shops/' + shopId + '/pictures', { method:'PUT', body: JSON.stringify({ photo }) }); alert('Business picture updated!'); openMyShop(); loadShops(); }catch(e){ alert(e.message); }
+}
+
 async function toggleAvailability(shopId, val){
   try{ await api('/api/shops/' + shopId + '/availability', { method:'PUT', body: JSON.stringify({ available: val }) }); alert(val?'You are now Available 🟢':'You are now Not Available 🔴'); openMyShop(); loadShops(); }catch(e){ alert(e.message); }
 }
@@ -1269,13 +1185,7 @@ async function addProduct(shopId){
   if(!name || !price){ alert('Enter name and price'); return; }
   let photo = '';
   const file = document.getElementById('pPhoto').files[0];
-  if(file){
-    photo = await new Promise(resolve => {
-      const r = new FileReader();
-      r.onload = e => resolve(e.target.result);
-      r.readAsDataURL(file);
-    });
-  }
+  if(file) photo = await new Promise(resolve => { const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(file); });
   try{
     await api('/api/products', { method:'POST', body: JSON.stringify({ shop_id: shopId, name, price, description: document.getElementById('pDesc').value, icon: document.getElementById('pIcon').value, item_class: 'Others', photo }) });
     alert('Product added!');
@@ -1297,6 +1207,7 @@ async function openAdmin(){
     const stats = await api('/api/admin/stats');
     const d = await api('/api/admin/payments');
     const sres = await api('/api/admin/shops');
+    const ures = await api('/api/admin/users');
     showModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 style="margin:0">Admin Dashboard</h2>
@@ -1306,18 +1217,25 @@ async function openAdmin(){
       <div class="notice">
         <b>Total Joined Users:</b> ${stats.totalUsers ?? 0}<br>
         Sellers: ${stats.totalSellers ?? 0} · Customers: ${stats.totalCustomers ?? 0}<br>
-        Shops: ${stats.totalShops ?? 0} · Orders: ${stats.totalOrders ?? 0}<br>
-        <b>Commission Collected:</b> ${money(stats.totalCommission ?? 0)}
+        Shops: ${stats.totalShops ?? 0} · Orders: ${stats.totalOrders ?? 0}
       </div>
+      <h3 style="margin:12px 0 6px">Sellers — Owner Profile Pictures (admin only)</h3>
+      ${(ures.users||[]).map(u => `
+        <div class="list-item">
+          <div style="display:flex;gap:10px;align-items:center">
+            ${u.owner_picture ? `<img src="${esc(u.owner_picture)}" style="width:52px;height:52px;border-radius:8px;object-fit:cover">` : `<div style="width:52px;height:52px;border-radius:8px;background:#e4ece4;display:flex;align-items:center;justify-content:center">👤</div>`}
+            <div><b>${esc(u.name||'-')}</b><div class="muted">${esc(u.email)} · ${esc(u.phone||'')}</div></div>
+          </div>
+        </div>`).join('') || '<p class="muted">No sellers yet.</p>'}
       <h3 style="margin:12px 0 6px">Registered Businesses</h3>
       ${(sres.shops||[]).map(sh=>`
         <div class="list-item">
           <div style="display:flex;gap:10px;align-items:center">
-            ${sh.photo ? `<img src="${esc(sh.photo)}" style="width:52px;height:52px;border-radius:8px;object-fit:cover">` : `<div style="width:52px;height:52px;border-radius:8px;background:#e4ece4;display:flex;align-items:center;justify-content:center">👤</div>`}
-            <div><b>${esc(sh.name)}</b><div class="muted">${esc(sh.category)} · ${esc(sh.area)}</div><div class="muted">📞 ${esc(sh.phone||'-')}</div></div>
+            ${sh.photo ? `<img src="${esc(sh.photo)}" style="width:52px;height:52px;border-radius:8px;object-fit:cover">` : ''}
+            <div><b>${esc(sh.name)}</b><div class="muted">${esc(sh.category)} · ${esc(sh.area)}</div></div>
           </div>
           <div class="muted">${esc(sh.status)}</div>
-        </div>`).join('') || '<p class="muted">No sellers yet.</p>'}
+        </div>`).join('') || '<p class="muted">No businesses yet.</p>'}
       <h3 style="margin:12px 0 6px">Seller Payments</h3>
       ${(d.payments||[]).map(p=>`
         <div class="list-item">
@@ -1342,11 +1260,7 @@ async function sendBroadcast(){
   const text = document.getElementById('bcastText').value.trim();
   const audience = document.getElementById('bcastAudience').value;
   if(!text){ alert('Write a message first.'); return; }
-  try{
-    await api('/api/admin/broadcast', { method:'POST', body: JSON.stringify({ text, audience }) });
-    alert('✅ Broadcast sent to ' + audience + '!');
-    document.getElementById('bcastText').value = '';
-  }catch(e){ alert(e.message); }
+  try{ await api('/api/admin/broadcast', { method:'POST', body: JSON.stringify({ text, audience }) }); alert('✅ Broadcast sent to ' + audience + '!'); document.getElementById('bcastText').value=''; }catch(e){ alert(e.message); }
 }
 
 async function openAdminMessages(){
@@ -1383,8 +1297,7 @@ async function checkBroadcast(){
     const d = await api('/api/broadcasts/latest');
     const b = d.broadcast;
     if(b && Number(b.id) > lastBroadcastId){
-      lastBroadcastId = Number(b.id);
-      localStorage.setItem('cc_last_broadcast', String(lastBroadcastId));
+      lastBroadcastId = Number(b.id); localStorage.setItem('cc_last_broadcast', String(lastBroadcastId));
       playBell();
       const banner = document.createElement('div');
       banner.style.cssText = 'position:fixed;bottom:18px;right:18px;background:#143e32;color:#fff;padding:14px 18px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:9998;max-width:340px;font-size:13px';
@@ -1398,7 +1311,6 @@ async function checkBroadcast(){
   }catch(e){}
 }
 
-// ---------- PUSH ----------
 async function initPushNotifications(){
   if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
   if(!user) return;
@@ -1415,11 +1327,7 @@ async function initPushNotifications(){
       applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
     });
     const payload = sub.toJSON();
-    await fetch('/api/push/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ endpoint: payload.endpoint, keys: payload.keys })
-    }).catch(()=>{});
+    await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ endpoint: payload.endpoint, keys: payload.keys }) }).catch(()=>{});
   }catch(e){ console.log('Push init:', e); }
 }
 
@@ -1444,6 +1352,7 @@ setInterval(pollMyIncomingMessages, 4000);
 
 restoreSession();
 updateAuthUI();
+renderMixedGrid();
 renderGroups();
 renderCategories();
 renderBackBar();
